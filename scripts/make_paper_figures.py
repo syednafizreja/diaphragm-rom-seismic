@@ -231,10 +231,18 @@ def fig3(audit: list[dict]) -> None:
     ax.set_xlim(-span * 1.85, span * 1.55)
     for index, (row, value) in enumerate(zip(chosen, values)):
         ratio = row["stiffness_ratio_Ktest_over_Kref"]
-        x = value + (1.0 if value >= 0 else -1.0)
-        ax.text(
-            x, index, f"{value:+.2f}%   K {ratio}",
-            va="center", ha="left" if value >= 0 else "right", fontsize=6.5, color=colors[index],
+        positive = value >= 0
+        ax.annotate(
+            f"{value:+.2f}%   K {ratio}",
+            xy=(value, index),
+            xytext=(10 if positive else -10, 0),
+            textcoords="offset points",
+            va="center",
+            ha="left" if positive else "right",
+            fontsize=6.5,
+            color=colors[index],
+            annotation_clip=False,
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.15},
         )
     ax.set_xlabel(r"Deflection difference $(u_{\mathrm{test}} - u_{\mathrm{ref}}) / u_{\mathrm{ref}}$ (%)")
     ax.invert_yaxis()
@@ -306,6 +314,7 @@ def fig5(summary: list[dict]) -> None:
             (axes[row_index, 0], "peak_midspan_drift", "Mid-span drift"),
             (axes[row_index, 1], "drift_amp_ratio", "Mid-span / wall drift"),
         ):
+            span_lo, span_hi = [], []
             for offset, model in enumerate(models):
                 xs, med, lo, hi = [], [], [], []
                 for index, name in enumerate(ARCH_ORDER):
@@ -318,9 +327,19 @@ def fig5(summary: list[dict]) -> None:
                     hi.append(_f(match[0], f"{edp}_p84") * (100.0 if edp == "peak_midspan_drift" else 1.0))
                 if not xs:
                     continue
+                span_lo.extend(lo)
+                span_hi.extend(hi)
                 y = np.array(med)
-                ax.vlines(xs, lo, hi, color=MODEL_COLOR[model], lw=0.8)
+                ax.vlines(xs, lo, hi, color=MODEL_COLOR[model], lw=0.8, clip_on=True)
                 ax.plot(xs, y, "o", ms=3.5, color=MODEL_COLOR[model], label=MODEL_LABEL[model])
+            lo_a = np.asarray(span_lo, dtype=float)
+            hi_a = np.asarray(span_hi, dtype=float)
+            ok = np.isfinite(lo_a) & np.isfinite(hi_a)
+            if ok.any():
+                bot = float(lo_a[ok].min())
+                top = float(hi_a[ok].max())
+                pad = 0.08 * (top - bot if top > bot else 1.0)
+                ax.set_ylim(bot - pad, top + pad)
             ax.set_ylabel(ylabel if edp == "drift_amp_ratio" else "Mid-span drift (%)")
             ax.set_title(f"$a_g$ = {intensity:.2f} g")
     for ax in axes[-1, :]:
