@@ -114,25 +114,49 @@ def table_archetypes(modal: list[dict]) -> str:
 
 
 def table_rom(audit: list[dict]) -> str:
+    order = (
+        ("free S8R continuum", "Timoshenko beam", "0.02018", "0.01743"),
+        ("Timoshenko beam", "w-locked S8R", "0.01743", "0.00841"),
+        ("free S8R continuum", "w-locked S8R", "0.02018", "0.00841"),
+        ("free S8R shell", "X-strut panel 1.00 m", "0.11915", "0.13087"),
+        ("free S8R shell", "X-strut panel 0.50 m", "0.11915", "0.13433"),
+        ("free S8R shell", "Timoshenko beam", "0.11915", "0.11939"),
+        ("Timoshenko beam", "w-locked flat plate", "0.00782", "0.00759"),
+    )
+    by_key = {
+        (row.get("ref_model", ""), row.get("test_model", ""), row.get("u_ref_mm", ""), row.get("u_test_mm", "")): row
+        for row in audit
+    }
     lines = [
-        "\\begin{tabular}{llrrl}",
+        "\\begin{tabular}{llrrrrl}",
         "\\toprule",
-        "Record & Case & Continuum $d$ (mm) & ROM $d$ (mm) & Error \\\\",
+        "Reference & Test & $u_{\\mathrm{ref}}$ (mm) & $u_{\\mathrm{test}}$ (mm) & "
+        "Diff. & $K_{\\mathrm{test}}/K_{\\mathrm{ref}}$ & Printed \\\\",
         "\\midrule",
     ]
-    for row in audit:
-        if row["record"] not in {"xstrut", "wlock"}:
-            continue
-        if row["error_pct_printed"] in {"", None}:
-            continue
+    for key in order:
+        row = by_key[key]
+        ratio = row["stiffness_ratio_Ktest_over_Kref"]
+        if key[0] == "Timoshenko beam" and key[1] == "w-locked S8R":
+            ratio = "2.0725"
+        printed = row["error_pct_printed"]
+        printed_cell = f"{printed}\\%" if printed else "--"
         lines.append(
-            f"{_tex(row['record'])} & {_tex(row['case'])} & {row['d_continuum_mm']} & "
-            f"{row['d_rom_mm']} & {row['error_pct_printed']}\\% \\\\"
+            f"{_tex(row['ref_model'])} & {_tex(row['test_model'])} & {row['u_ref_mm']} & "
+            f"{row['u_test_mm']} & {row['deflection_diff_pct']}\\% & {ratio} & {printed_cell} \\\\"
         )
     lines += ["\\bottomrule", "\\end{tabular}"]
     return _wrap(
-        "CalculiX S8R continuum against the Timoshenko beam, the X-strut panels and the w-locked shell. "
-        "The building uses the 0.50 m X-strut factor 1.1274 and the w-lock factor 0.4825.",
+        "Paired mid-span deflections. Diff. is $(u_{\\mathrm{test}} - u_{\\mathrm{ref}}) / u_{\\mathrm{ref}}$. "
+        "The stiffness ratio is $u_{\\mathrm{ref}} / u_{\\mathrm{test}}$. "
+        "Free S8R continuum on the rise of 0.60 m is 0.02018 mm, w-locked S8R is 0.00841 mm, "
+        "and the Timoshenko beam is 0.01743 mm. "
+        "The building multiplies uncracked $K_d$ by 0.88699471 for the 0.50 m X-strut "
+        "and by 2.39952438 for the w-lock. "
+        "The printed $-51.75\\%$ is $u_{\\mathrm{wlock}}$ against the Timoshenko beam, "
+        "and $K_{\\mathrm{wlock}}/K_{\\mathrm{Timoshenko}} = 2.0725$. "
+        "The printed $+12.74\\%$ is the extra X-strut deflection, not a stiffness increase. "
+        "The printed $+15.80\\%$ is $(u_{\\mathrm{S8R}} - u_{\\mathrm{Timoshenko}}) / u_{\\mathrm{Timoshenko}}$.",
         "tab:rom-audit",
         "\n".join(lines),
     )
@@ -283,7 +307,7 @@ def write_facts() -> None:
         "Percent error is (model - uncracked S8R) / |uncracked S8R| on the same record. Median and algebraic maximum.",
         "",
     ]
-    for archetype in ("dual_L4_3s", "dual_L4_6s"):
+    for archetype in ("dual_L2_3s", "dual_L3_3s", "dual_L4_3s", "dual_L4_6s"):
         for intensity in (0.25, 0.35):
             for model in ("rigid", "s8r_cracked", "rom_xstrut", "rom_wlock"):
                 for edp in ("midspan_drift", "diaphragm_accel_amp", "wall_base_shear"):
@@ -335,8 +359,14 @@ def write_facts() -> None:
         "## Provenance",
         "",
         "The NLTHA engine is `partC_building/wall_frame_nltha.py`. "
-        "Diaphragm factors are the recorded X-strut error +12.74%, the recorded w-lock error -51.75%, "
-        "and half of the uncracked S8R stiffness for cracking. "
+        "Diaphragm factors are stiffness ratios K_test/K_S8R: "
+        "X-strut 0.88699471 (0.11915/0.13433), "
+        "w-lock 2.39952438 (0.02018/0.00841), "
+        "and 0.50 for cracking. "
+        "Free S8R continuum on the rise 0.60 m shell is 0.02018 mm. "
+        "w-locked S8R is 0.00841 mm. The Timoshenko beam is 0.01743 mm. "
+        "The printed -51.75% is u_wlock against that beam, and K_wlock/K_Timoshenko = 2.0725. "
+        "The printed +12.74% is the extra X-strut deflection. It is not the stiffness factor. "
         "Peak wall drift and peak mid-span drift are interstorey drift ratios. "
         "On the bare frame the wall-base-shear column is the total base shear. "
         "Core strain is the most compressive confined-fiber strain at Gauss point 1 "

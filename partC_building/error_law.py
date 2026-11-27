@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg import eigh
 
-from partC_building.coupling_regime import WLOCK, XSTRUT
+from partC_building.coupling_regime import K_WLOCK, K_XSTRUT
 from partC_building.ground_motions import ec8_se, load_suite, response_spectrum
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -206,8 +206,8 @@ def _read_rows(name: str) -> list[dict]:
 def _thresholds(kind: str, alpha_ref: float) -> dict:
     scales = {
         "rigid": math.inf,
-        "xstrut": 1.0 + XSTRUT,
-        "wlock": 1.0 + WLOCK,
+        "xstrut": K_XSTRUT,
+        "wlock": K_WLOCK,
         "cracked": 0.5,
     }
     out = {"alpha_ref": alpha_ref, "kind": kind}
@@ -229,8 +229,8 @@ def _alpha_thresholds(kind: str, rho_ref: float) -> dict:
     out = {}
     scales = {
         "rigid": math.inf,
-        "xstrut": 1.0 + XSTRUT,
-        "wlock": 1.0 + WLOCK,
+        "xstrut": K_XSTRUT,
+        "wlock": K_WLOCK,
         "cracked": 0.5,
     }
     for name, scale in scales.items():
@@ -292,8 +292,8 @@ def fit() -> dict:
         intensity = float(row["intensity_ag"])
         scale = {
             "rigid": math.inf,
-            "rom_xstrut": 1.0 + XSTRUT,
-            "rom_wlock": 1.0 + WLOCK,
+            "rom_xstrut": K_XSTRUT,
+            "rom_wlock": K_WLOCK,
             "s8r_cracked": 0.5,
         }[row["diaphragm_model"]]
         mu = ductility.get((row["archetype"], intensity), 1.0)
@@ -373,8 +373,8 @@ def fit() -> dict:
         "stiffness_factors": {
             "rigid": "infinite",
             "s8r_cracked": 0.5,
-            "rom_xstrut": 1.0 + XSTRUT,
-            "rom_wlock": 1.0 + WLOCK,
+            "rom_xstrut": K_XSTRUT,
+            "rom_wlock": K_WLOCK,
         },
         "zeta": ZETA,
         "combination": "CQC, Der Kiureghian rho_12, zeta 0.05",

@@ -26,8 +26,8 @@ if str(ROOT) not in sys.path:
 from partC_building.coupling_regime import (  # noqa: E402
     COLUMNS,
     HALF,
-    WLOCK,
-    XSTRUT,
+    K_WLOCK,
+    K_XSTRUT,
     alpha_crit_from_rows,
     finite_alphas,
     log_alphas,
@@ -210,10 +210,10 @@ def _coupling(problems: list[str]) -> None:
         _fail(problems, f"alpha_floor file {file_floor} recomputed {live_floor}")
     if document["bound"] != recomputed["bound"]:
         _fail(problems, "alpha_crit bound does not match the sweep")
-    if abs(document["xstrut_factor"] - (1.0 + XSTRUT)) > 0.0:
-        _fail(problems, "X-strut factor is not +12.74%")
-    if abs(document["wlock_factor"] - (1.0 + WLOCK)) > 0.0:
-        _fail(problems, "w-lock factor is not -51.75%")
+    if document["xstrut_factor"] != K_XSTRUT:
+        _fail(problems, "X-strut factor is not K_xstrut/K_S8R = 0.88699471")
+    if document["wlock_factor"] != K_WLOCK:
+        _fail(problems, "w-lock factor is not K_wlock/K_S8R = 2.39952438")
     if abs(document["half_factor"] - (1.0 + HALF)) > 0.0:
         _fail(problems, "50% factor is not 0.50 K_d")
     for row in rows:

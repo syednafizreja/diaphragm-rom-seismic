@@ -1,65 +1,56 @@
-\begingroup
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{longtable}{llrrrrr}
+\begin{table}
+\centering
 \caption{Paired percent error against uncracked S8R on the same record. Median and maximum are over the converged pairs. A negative drift error means the model underpredicts the interior-column drift.}
-\label{tab:rom-propagation}\\
+\label{tab:rom-propagation}
+\small
+\begin{tabular}{llrrrrr}
 \toprule
 Archetype & Model & $a_g$ & Drift med. & Drift max. & $\Omega_d$ med. & Shear med. \\
 \midrule
-\endfirsthead
-\caption{Paired percent error, continued.}\\
-\toprule
-Archetype & Model & $a_g$ & Drift med. & Drift max. & $\Omega_d$ med. & Shear med. \\
-\midrule
-\endhead
-\midrule
-\endfoot
-\bottomrule
-\endlastfoot
 bare\_3s & rigid & 0.25 & -1.26\% & 0.65\% & -0.90\% & 0.39\% \\
-bare\_3s & rom\_wlock & 0.25 & 0.16\% & 0.51\% & 0.94\% & -0.07\% \\
-bare\_3s & rom\_xstrut & 0.25 & -0.01\% & 0.00\% & -0.10\% & 0.01\% \\
+bare\_3s & rom\_wlock & 0.25 & -0.07\% & 0.01\% & -0.30\% & 0.03\% \\
+bare\_3s & rom\_xstrut & 0.25 & 0.01\% & 0.06\% & 0.16\% & -0.00\% \\
 bare\_3s & s8r\_cracked & 0.25 & 0.14\% & 0.48\% & 0.98\% & -0.04\% \\
 dual\_L2\_3s & rigid & 0.25 & -40.19\% & -15.27\% & -8.84\% & 4.67\% \\
-dual\_L2\_3s & rom\_wlock & 0.25 & 20.75\% & 82.41\% & 13.19\% & 16.44\% \\
-dual\_L2\_3s & rom\_xstrut & 0.25 & -3.48\% & 1.70\% & -6.00\% & 2.29\% \\
+dual\_L2\_3s & rom\_wlock & 0.25 & -21.45\% & 4.32\% & -17.19\% & 16.34\% \\
+dual\_L2\_3s & rom\_xstrut & 0.25 & 3.96\% & 9.59\% & 0.63\% & -0.82\% \\
 dual\_L2\_3s & s8r\_cracked & 0.25 & 19.32\% & 78.17\% & 9.92\% & 6.98\% \\
 dual\_L2\_6s & rigid & 0.25 & -17.38\% & -14.46\% & -14.86\% & -18.98\% \\
-dual\_L2\_6s & rom\_wlock & 0.25 & 9.02\% & 23.38\% & 18.97\% & -8.50\% \\
-dual\_L2\_6s & rom\_xstrut & 0.25 & -1.65\% & 5.76\% & -4.36\% & -2.81\% \\
+dual\_L2\_6s & rom\_wlock & 0.25 & -9.35\% & -4.50\% & -6.24\% & -7.84\% \\
+dual\_L2\_6s & rom\_xstrut & 0.25 & 1.56\% & 5.94\% & 8.06\% & -1.04\% \\
 dual\_L2\_6s & s8r\_cracked & 0.25 & 7.94\% & 24.40\% & 12.92\% & -10.36\% \\
 dual\_L3\_3s & rigid & 0.25 & -49.04\% & -26.77\% & -16.66\% & -3.60\% \\
-dual\_L3\_3s & rom\_wlock & 0.25 & 28.70\% & 57.52\% & -10.20\% & -9.02\% \\
-dual\_L3\_3s & rom\_xstrut & 0.25 & -4.24\% & 2.35\% & -4.76\% & 3.35\% \\
+dual\_L3\_3s & rom\_wlock & 0.25 & -18.54\% & -1.82\% & -15.25\% & 2.77\% \\
+dual\_L3\_3s & rom\_xstrut & 0.25 & 5.17\% & 10.45\% & 1.78\% & -3.78\% \\
 dual\_L3\_3s & s8r\_cracked & 0.25 & 24.80\% & 54.96\% & -1.82\% & -7.41\% \\
 dual\_L3\_6s & rigid & 0.25 & -29.96\% & -25.78\% & -23.36\% & 45.11\% \\
-dual\_L3\_6s & rom\_wlock & 0.25 & 11.48\% & 60.68\% & -10.56\% & -2.49\% \\
-dual\_L3\_6s & rom\_xstrut & 0.25 & -2.20\% & 4.59\% & 1.02\% & 0.36\% \\
+dual\_L3\_6s & rom\_wlock & 0.25 & -10.40\% & -1.82\% & 0.45\% & 28.75\% \\
+dual\_L3\_6s & rom\_xstrut & 0.25 & 2.27\% & 12.92\% & 5.03\% & 14.85\% \\
 dual\_L3\_6s & s8r\_cracked & 0.25 & 11.07\% & 60.89\% & -10.52\% & 1.95\% \\
 dual\_L4\_3s & rigid & 0.25 & -57.05\% & -44.70\% & -4.15\% & 5.74\% \\
-dual\_L4\_3s & rom\_wlock & 0.25 & 37.10\% & 79.84\% & 10.42\% & -20.09\% \\
-dual\_L4\_3s & rom\_xstrut & 0.25 & -5.56\% & -0.55\% & 5.78\% & -1.81\% \\
+dual\_L4\_3s & rom\_wlock & 0.25 & -25.01\% & -11.61\% & 20.91\% & 19.48\% \\
+dual\_L4\_3s & rom\_xstrut & 0.25 & 5.68\% & 10.02\% & -1.21\% & 4.88\% \\
 dual\_L4\_3s & s8r\_cracked & 0.25 & 35.75\% & 78.57\% & 17.53\% & -12.87\% \\
 dual\_L4\_6s & rigid & 0.25 & -39.16\% & -28.79\% & -22.25\% & 87.15\% \\
-dual\_L4\_6s & rom\_wlock & 0.25 & 13.11\% & 43.20\% & -16.83\% & 8.22\% \\
-dual\_L4\_6s & rom\_xstrut & 0.25 & -2.35\% & 0.84\% & -3.28\% & 1.69\% \\
+dual\_L4\_6s & rom\_wlock & 0.25 & -8.00\% & 9.09\% & -3.75\% & 35.03\% \\
+dual\_L4\_6s & rom\_xstrut & 0.25 & 2.55\% & 7.69\% & 2.81\% & -0.03\% \\
 dual\_L4\_6s & s8r\_cracked & 0.25 & 12.55\% & 41.24\% & -11.67\% & -5.25\% \\
 bare\_3s & rigid & 0.35 & -0.73\% & 232.98\% & -0.68\% & 0.70\% \\
-bare\_3s & rom\_wlock & 0.35 & 0.12\% & 0.48\% & 0.72\% & -0.22\% \\
-bare\_3s & rom\_xstrut & 0.35 & -0.01\% & 0.01\% & -0.09\% & 0.04\% \\
+bare\_3s & rom\_wlock & 0.35 & -0.07\% & 0.03\% & -0.32\% & 0.05\% \\
+bare\_3s & rom\_xstrut & 0.35 & 0.02\% & 0.06\% & 0.02\% & -0.01\% \\
 bare\_3s & s8r\_cracked & 0.35 & 0.11\% & 0.44\% & 0.66\% & -0.20\% \\
 dual\_L2\_3s & rigid & 0.35 & -36.13\% & -33.09\% & -0.24\% & -16.34\% \\
-dual\_L2\_3s & rom\_wlock & 0.35 & 16.29\% & 172.01\% & -2.60\% & -9.60\% \\
-dual\_L2\_3s & rom\_xstrut & 0.35 & -2.99\% & 5.16\% & -0.06\% & -11.99\% \\
+dual\_L2\_3s & rom\_wlock & 0.35 & -18.12\% & -5.77\% & -7.57\% & 8.43\% \\
+dual\_L2\_3s & rom\_xstrut & 0.35 & 2.19\% & 13.27\% & 2.46\% & -2.45\% \\
 dual\_L2\_3s & s8r\_cracked & 0.35 & 11.14\% & 35.03\% & 0.15\% & -1.79\% \\
 dual\_L4\_3s & rigid & 0.35 & -53.42\% & -41.27\% & -21.53\% & -42.57\% \\
-dual\_L4\_3s & rom\_wlock & 0.35 & 12.38\% & 93.15\% & -19.81\% & -42.79\% \\
-dual\_L4\_3s & rom\_xstrut & 0.35 & -5.59\% & -2.98\% & 14.75\% & -11.34\% \\
+dual\_L4\_3s & rom\_wlock & 0.35 & -27.04\% & -16.10\% & -14.66\% & -46.60\% \\
+dual\_L4\_3s & rom\_xstrut & 0.35 & 5.64\% & 14.28\% & -2.19\% & -9.87\% \\
 dual\_L4\_3s & s8r\_cracked & 0.35 & 27.64\% & 89.43\% & -16.41\% & -40.02\% \\
 dual\_L4\_6s & rigid & 0.35 & -41.89\% & -24.52\% & -29.13\% & 59.30\% \\
-dual\_L4\_6s & rom\_wlock & 0.35 & 11.72\% & 31.98\% & -5.35\% & -13.02\% \\
-dual\_L4\_6s & rom\_xstrut & 0.35 & -2.64\% & 2.18\% & -5.31\% & -14.42\% \\
+dual\_L4\_6s & rom\_wlock & 0.35 & -12.10\% & 10.58\% & 9.07\% & 13.65\% \\
+dual\_L4\_6s & rom\_xstrut & 0.35 & 2.05\% & 4.19\% & 3.01\% & -6.86\% \\
 dual\_L4\_6s & s8r\_cracked & 0.35 & 10.67\% & 30.59\% & 3.63\% & -14.05\% \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}

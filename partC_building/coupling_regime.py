@@ -9,11 +9,15 @@ audit anchors at the 6.6 m bay, rounded half-up to three decimals. The run
 pushes to 1.0% roof drift and records the shear split and the peak storey
 drift at 0.5% and at 1.0%.
 
-A mispredicted spring is the same analysis with K_d scaled by the printed
-X-strut error (+12.74%), the printed w-lock error (-51.75%), and a 50%
-reduction. alpha_crit is the log-interpolated stiffness ratio below which
+A mispredicted spring is the same analysis with K_d multiplied by the
+stiffness ratio K_test/K_S8R. The 0.50 m X-strut is 0.88699471, because
+u_S8R/u_xstrut = 0.11915/0.13433. The w-lock is 2.39952438, because
+u_free/u_wlock = 0.02018/0.00841 on the same risen shell. A third spring
+is 0.50 K_d. alpha_crit is the log-interpolated stiffness ratio below which
 that 50% error moves the interior shear share or the peak interstorey drift
-by more than 5% at either roof drift.
+by more than 5% at either roof drift. The printed deflection errors
++12.74% and -51.75% are not these factors. -51.75% is the w-locked shell
+against the Timoshenko beam.
 """
 from __future__ import annotations
 
@@ -49,9 +53,17 @@ N_LOG = 10
 SEARCH_ALPHAS = (1.0e-4, 3.0e-4, 1.0e-3, 1.0e-2, 0.02, 0.04, 0.06, 0.08)
 DRIFTS = (0.005, 0.010)
 LIMIT = 0.05
-XSTRUT = 0.1274
-WLOCK = -0.5175
+# K_test/K_S8R. Stiffness is inverse to mid-span deflection under the same load.
+# X-strut: flat plate, L = 12 m, 0.50 m panel, u_S8R = 0.11915 mm, u_xstrut = 0.13433 mm.
+# w-lock: rise 0.60 m, t = 54.9 mm, 3 m shell, u_free = 0.02018 mm, u_wlock = 0.00841 mm.
+K_XSTRUT = 0.88699471
+K_WLOCK = 2.39952438
+# The sweep multiplies K_d by (1 + factor). These two recover the ratios above.
+XSTRUT = K_XSTRUT - 1.0
+WLOCK = K_WLOCK - 1.0
 HALF = -0.50
+if (1.0 + XSTRUT) != K_XSTRUT or (1.0 + WLOCK) != K_WLOCK:
+    raise RuntimeError("stiffness ratio did not survive the (1 + factor) form")
 PERTURBATIONS = (
     ("xstrut", XSTRUT),
     ("wlock", WLOCK),
@@ -352,8 +364,8 @@ def _threshold_document(rows: list[dict], kf: float, anchors: list[float]) -> di
         "Kf_N_per_m": kf,
         "alpha_log": log_alphas(),
         "anchors": anchors,
-        "xstrut_factor": 1.0 + XSTRUT,
-        "wlock_factor": 1.0 + WLOCK,
+        "xstrut_factor": K_XSTRUT,
+        "wlock_factor": K_WLOCK,
         "half_factor": 1.0 + HALF,
         "limit_relative": LIMIT,
         "definition": (

@@ -36,7 +36,7 @@
   "resume_workers": 6,
   "run_timeout_s": 180.0,
   "n_runs": 605,
-  "n_converged": 577,
+  "n_converged": 588,
   "min_core_strain": -0.049971619,
   "max_core_strain": -9.4392293e-05
 }

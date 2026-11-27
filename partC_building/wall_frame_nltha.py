@@ -7,8 +7,8 @@ frames on the long plan, at L/B = 2, 3 and 4 and at 3 and 6 storeys.
 The diaphragm EI and GA come from the smooth rise 0.60 m CalculiX S8R cell
 (Et/(E T), Gt/(G T) and the recorded deflection ratio in
 results/diaphragm_stiffness_audit.csv), extended to the plan by the same
-Timoshenko beam as partA_mechanics.reduced. Variant factors use the recorded
-X-strut and w-lock errors.
+Timoshenko beam as partA_mechanics.reduced. Variant factors are K_test/K_S8R: 0.88699471 for the X-strut and
+2.39952438 for the w-lock.
 
 OpenSees units are kN, m and s. The two walls at one end are one fiber
 section of twice the area. Cover and confined core are zero-tension Concrete01.
@@ -32,7 +32,7 @@ import numpy as np
 import openseespy.opensees as ops
 
 from partA_mechanics.reduced import K_SHEAR, kd_timoshenko
-from partC_building.coupling_regime import WLOCK, XSTRUT
+from partC_building.coupling_regime import K_WLOCK, K_XSTRUT
 from partC_building.diaphragm_audit import E_FLOOR, G_FLOOR, NU, SHELL_ET, SHELL_GT, T_PLATE
 from partC_building.rc_frame_nonlinear import mander
 
@@ -97,15 +97,16 @@ HOOP_LEGS = 4
 # cap used when expression (A.9) exceeds half the storey element.
 HINGE_CAP = 0.49 * STOREY_H
 
-# Recorded factors. 1.1274 is 1 + 12.74%. 0.4825 is 1 - 51.75%.
+# K_test/K_S8R. Cracked is half the uncracked shell. X-strut is softer than
+# that shell. w-lock is stiffer. The order is checked in check_nltha_engine.py.
 FACTORS = {
     "rigid": math.inf,
     "s8r_uncracked": 1.0,
     "s8r_cracked": 0.5,
-    "rom_xstrut": 1.0 + XSTRUT,
-    "rom_wlock": 1.0 + WLOCK,
-    "rom_xstrut_cracked": 0.5 * (1.0 + XSTRUT),
-    "rom_wlock_cracked": 0.5 * (1.0 + WLOCK),
+    "rom_xstrut": K_XSTRUT,
+    "rom_wlock": K_WLOCK,
+    "rom_xstrut_cracked": 0.5 * K_XSTRUT,
+    "rom_wlock_cracked": 0.5 * K_WLOCK,
 }
 SMOKE_VARIANTS = ("rigid", "s8r_cracked", "rom_wlock")
 

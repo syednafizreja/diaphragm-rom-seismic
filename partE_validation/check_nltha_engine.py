@@ -23,12 +23,14 @@ if str(ROOT) not in sys.path:
 
 from partC_building.ground_motions import harmonic_benchmark, load_suite, suite_summary  # noqa: E402
 from partC_building.wall_frame_nltha import (  # noqa: E402
+    FACTORS,
     SMOKE_VARIANTS,
     archetype_by_name,
     archetypes,
     build,
     diaphragm_discretization_factor,
     gravity,
+    kd_variant,
     modal_pair,
     static_lateral,
     two_dof_check,
@@ -85,6 +87,32 @@ def _smoke(record: dict) -> list[dict]:
     return runs
 
 
+def _stiffness_order() -> None:
+    """K_cracked < K_xstrut < K_uncracked < K_wlock on one plan.
+
+    The X-strut deflects more than the shell, so it is softer. Locking w
+    deflects less than the free shell, so it is stiffer. A factor taken
+    from the deflection error with the wrong sign fails this order.
+    """
+    expected = {
+        "s8r_cracked": 0.5,
+        "rom_xstrut": 0.88699471,
+        "s8r_uncracked": 1.0,
+        "rom_wlock": 2.39952438,
+    }
+    for name, factor in expected.items():
+        _require(FACTORS[name] == factor, f"{name} factor {FACTORS[name]} is not {factor}")
+    length, depth = 24.0, 18.0
+    cracked, xstrut, uncracked, wlock = (
+        kd_variant(length, depth, name)
+        for name in ("s8r_cracked", "rom_xstrut", "s8r_uncracked", "rom_wlock")
+    )
+    _require(
+        cracked < xstrut < uncracked < wlock,
+        f"stiffness order is {cracked}, {xstrut}, {uncracked}, {wlock}",
+    )
+
+
 def _static() -> float:
     arch = archetype_by_name("dual_L4_3s")
     scale = diaphragm_discretization_factor(arch.n_bay)
@@ -94,6 +122,7 @@ def _static() -> float:
 
 
 def main() -> None:
+    _stiffness_order()
     harm = harmonic_benchmark()
     _require(harm["Sa_rel"] < 0.001, f"harmonic Sa error {harm['Sa_rel']}")
     spec = suite_summary()

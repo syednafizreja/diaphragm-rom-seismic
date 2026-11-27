@@ -65,24 +65,30 @@ def fig1() -> None:
     outside = [row for row in rung4 if row["within_5pct"] == "no"]
     wlock = [
         row for row in rows
-        if row["record"] == "wlock" and "rise" in row["case"]
+        if row["record"] == "wlock" and row.get("deflection_diff_pct")
     ]
     xstrut = [
         row for row in rows
         if row["record"] == "xstrut" and "panel" in row["case"]
     ]
     selected = rung4 + wlock + xstrut
-    errors = [float(row["error_pct_printed"]) for row in selected]
+
+    def _bar(row: dict) -> float:
+        if row["record"] == "rung4" and row["error_pct_printed"] not in ("", None):
+            return float(row["error_pct_printed"])
+        return float(row["deflection_diff_pct"])
+
+    errors = [_bar(row) for row in selected]
     labels = []
     colors = []
     for row in rung4:
         labels.append(_short(row["case"]))
         colors.append(PASS if row["within_5pct"] == "yes" else MISS)
     for row in wlock:
-        labels.append("w-lock, " + _short(row["case"]))
-        colors.append(MISS if row["within_5pct"] == "no" else PASS)
+        labels.append(f"{row['test_model']} vs {row['ref_model']}")
+        colors.append(MISS if abs(float(row["deflection_diff_pct"])) > 5.0 else PASS)
     for row in xstrut:
-        labels.append(_short(row["case"]))
+        labels.append(f"{row['test_model']} vs {row['ref_model']}")
         colors.append(MISS if row["within_5pct"] == "no" else PASS)
 
     fig_h = 0.36 * len(selected) + 1.3
@@ -95,21 +101,25 @@ def fig1() -> None:
     ax.set_yticks(y)
     ax.set_yticklabels(labels)
     ax.invert_yaxis()
-    ax.set_xlabel("Stiffness-model error (%)")
+    ax.set_xlabel("Deflection difference (%)")
     ax.set_title(
-        f"S8R continuum against Timoshenko, X-strut and w-lock"
+        f"Printed rung-4 error, and (u_test - u_ref) / u_ref for the ROM rows"
         f"\n{len(outside)} of {len(rung4)} rung-4 rows are outside 5%"
     )
     span = max(abs(min(errors)), abs(max(errors)))
-    ax.set_xlim(-span * 1.28, span * 1.18)
+    ax.set_xlim(-span * 1.72, span * 1.45)
     for index, (row, error) in enumerate(zip(selected, errors)):
-        mark = row["error_pct_printed"]
-        if mark in {"+9.83", "+12.74", "-51.75"} or row["record"] == "wlock":
-            x = error + (1.2 if error >= 0 else -1.2)
-            align = "left" if error >= 0 else "right"
-            ax.text(x, index, f"{mark}%", va="center", ha=align, fontsize=7, color=colors[index])
+        ratio = row.get("stiffness_ratio_Ktest_over_Kref", "")
+        if row["record"] not in {"wlock", "xstrut"} or not ratio:
+            continue
+        x = error + (1.2 if error >= 0 else -1.2)
+        align = "left" if error >= 0 else "right"
+        ax.text(
+            x, index, f"{error:+.2f}%  K {ratio}",
+            va="center", ha=align, fontsize=7, color=colors[index],
+        )
     ax.grid(axis="x", color="#d5d5d5", linewidth=0.4, zorder=0)
-    fig.subplots_adjust(left=0.46, right=0.98, top=0.88, bottom=0.1)
+    fig.subplots_adjust(left=0.58, right=0.98, top=0.88, bottom=0.1)
     _save(fig, "fig1_rom_stiffness_error")
 
 
@@ -246,8 +256,14 @@ def fig3() -> None:
 
     ax = axes[1]
     ax.semilogx(alpha, half, color=MISS, marker="o", markersize=3.5, linewidth=1.2, label="50% K_d error")
-    ax.semilogx(w_alpha, wlock, color="#c47b2b", marker="s", markersize=3.2, linewidth=1.0, label="w-lock, -51.75%")
-    ax.semilogx(x_alpha, xstrut, color=PASS, marker="^", markersize=3.5, linewidth=1.0, label="X-strut, +12.74%")
+    ax.semilogx(
+        w_alpha, wlock, color="#c47b2b", marker="s", markersize=3.2, linewidth=1.0,
+        label=f"w-lock, {float(threshold['wlock_factor']):.3f} K",
+    )
+    ax.semilogx(
+        x_alpha, xstrut, color=PASS, marker="^", markersize=3.5, linewidth=1.0,
+        label=f"X-strut, {float(threshold['xstrut_factor']):.3f} K",
+    )
     ax.axhline(5.0, color=NEUTRAL, linewidth=0.7, linestyle="--", label="5% shift")
     if crit is not None:
         ax.axvline(crit, color=MISS, linewidth=0.8)

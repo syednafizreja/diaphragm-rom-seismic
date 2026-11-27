@@ -1,18 +1,19 @@
 \begin{table}
 \centering
-\caption{CalculiX S8R continuum against the Timoshenko beam, the X-strut panels and the w-locked shell. The building uses the 0.50 m X-strut factor 1.1274 and the w-lock factor 0.4825.}
+\caption{Paired mid-span deflections. Diff. is $(u_{\mathrm{test}} - u_{\mathrm{ref}}) / u_{\mathrm{ref}}$. The stiffness ratio is $u_{\mathrm{ref}} / u_{\mathrm{test}}$. Free S8R continuum on the rise of 0.60 m is 0.02018 mm, w-locked S8R is 0.00841 mm, and the Timoshenko beam is 0.01743 mm. The building multiplies uncracked $K_d$ by 0.88699471 for the 0.50 m X-strut and by 2.39952438 for the w-lock. The printed $-51.75\%$ is $u_{\mathrm{wlock}}$ against the Timoshenko beam, and $K_{\mathrm{wlock}}/K_{\mathrm{Timoshenko}} = 2.0725$. The printed $+12.74\%$ is the extra X-strut deflection, not a stiffness increase. The printed $+15.80\%$ is $(u_{\mathrm{S8R}} - u_{\mathrm{Timoshenko}}) / u_{\mathrm{Timoshenko}}$.}
 \label{tab:rom-audit}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llrrl}
+\small
+\begin{tabular}{llrrrrl}
 \toprule
-Record & Case & Continuum $d$ (mm) & ROM $d$ (mm) & Error \\
+Reference & Test & $u_{\mathrm{ref}}$ (mm) & $u_{\mathrm{test}}$ (mm) & Diff. & $K_{\mathrm{test}}/K_{\mathrm{ref}}$ & Printed \\
 \midrule
-wlock & flat, w locked 60.0 & 0.00759 & 0.00782 & -2.93\% \\
-wlock & rise 0.60, w locked 54.9 & 0.00841 & 0.01743 & -51.75\% \\
-xstrut & flat shell vs Timoshenko & 0.11915 & 0.11939 & -0.20\% \\
-xstrut & X-strut panel 1.00 m & 0.11915 & 0.13087 & +9.83\% \\
-xstrut & X-strut panel 0.50 m & 0.11915 & 0.13433 & +12.74\% \\
+free S8R continuum & Timoshenko beam & 0.02018 & 0.01743 & -13.63\% & 1.15777395 & +15.80\% \\
+Timoshenko beam & w-locked S8R & 0.01743 & 0.00841 & -51.75\% & 2.0725 & -51.75\% \\
+free S8R continuum & w-locked S8R & 0.02018 & 0.00841 & -58.33\% & 2.39952438 & -- \\
+free S8R shell & X-strut panel 1.00 m & 0.11915 & 0.13087 & +9.84\% & 0.91044548 & +9.83\% \\
+free S8R shell & X-strut panel 0.50 m & 0.11915 & 0.13433 & +12.74\% & 0.88699471 & +12.74\% \\
+free S8R shell & Timoshenko beam & 0.11915 & 0.11939 & +0.20\% & 0.99798978 & -0.20\% \\
+Timoshenko beam & w-locked flat plate & 0.00782 & 0.00759 & -2.94\% & 1.03030303 & -2.93\% \\
 \bottomrule
 \end{tabular}
 \end{table}

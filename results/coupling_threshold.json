@@ -17,8 +17,8 @@
     57.722,
     28.861
   ],
-  "xstrut_factor": 1.1274,
-  "wlock_factor": 0.48250000000000004,
+  "xstrut_factor": 0.88699471,
+  "wlock_factor": 2.39952438,
   "half_factor": 0.5,
   "limit_relative": 0.05,
   "definition": "alpha_crit is the upper log-interpolated alpha at which a spring of 0.50 K_d changes the interior-frame shear share, or the peak interstorey drift, by 5% at roof drift 0.5% or 1.0%. alpha_floor is the lower contour. Between those two edges the 50% error exceeds 5%. Above alpha_crit the same error stays inside 5%, including the anchor band.",
@@ -30,12 +30,12 @@
   "low_alpha": {
     "alpha": 0.1,
     "shift_half_pct": 2.0446249,
-    "shift_wlock_pct": 2.2019914,
-    "shift_xstrut_pct": 0.290124,
+    "shift_wlock_pct": 2.2410056,
+    "shift_xstrut_pct": 0.29738673,
     "err_share_int_pct_half_1p0": 0.83282269,
     "err_idr_pct_half_1p0": -2.0446249,
-    "err_share_int_pct_wlock_1p0": 0.89400787,
-    "err_idr_pct_wlock_1p0": -2.2019914,
+    "err_share_int_pct_wlock_1p0": -0.51980412,
+    "err_idr_pct_wlock_1p0": 0.81621836,
     "share_int_1p0": 0.36952649,
     "idr_peak_1p0": 0.023033034,
     "T1_s": 0.7708746524
@@ -57,8 +57,8 @@
       "share_int_1p0": 0.36636137,
       "idr_peak_1p0": 0.023112955,
       "shift_half_pct": 0.01329228,
-      "shift_wlock_pct": 0.014249226,
-      "shift_xstrut_pct": 0.0015144453
+      "shift_wlock_pct": 0.0078536363,
+      "shift_xstrut_pct": 0.0017043745
     },
     {
       "alpha": 57.722,
@@ -66,8 +66,8 @@
       "share_int_1p0": 0.36636232,
       "idr_peak_1p0": 0.023113003,
       "shift_half_pct": 0.015275881,
-      "shift_wlock_pct": 0.016374021,
-      "shift_xstrut_pct": 0.0017425684
+      "shift_wlock_pct": 0.047951715,
+      "shift_xstrut_pct": 0.047167131
     },
     {
       "alpha": 28.861,
@@ -75,8 +75,8 @@
       "share_int_1p0": 0.36636943,
       "idr_peak_1p0": 0.023113312,
       "shift_half_pct": 0.02977328,
-      "shift_wlock_pct": 0.031891518,
-      "shift_xstrut_pct": 0.0034304813
+      "shift_wlock_pct": 0.017847322,
+      "shift_xstrut_pct": 0.047205474
     }
   ]
 }

@@ -76,16 +76,54 @@ def _blank(**extra) -> dict:
         "alpha_continuum": "",
         "alpha_rom": "",
         "notes": "",
+        "ref_model": "",
+        "test_model": "",
+        "u_ref_mm": "",
+        "u_test_mm": "",
+        "deflection_diff_pct": "",
+        "stiffness_ratio_Ktest_over_Kref": "",
     }
     row.update(extra)
     return row
 
 
-def _stiffness_row(source, case, length, depth, q, et, gt, d_fe, d_rom, err, kf, notes, record):
+def _comparison(ref_model: str, test_model: str, u_ref: str, u_test: str) -> dict:
+    """(u_test - u_ref) / u_ref, and K_test / K_ref = u_ref / u_test."""
+    if u_ref == "" or u_test == "":
+        return {
+            "ref_model": ref_model,
+            "test_model": test_model,
+            "u_ref_mm": "",
+            "u_test_mm": "",
+            "deflection_diff_pct": "",
+            "stiffness_ratio_Ktest_over_Kref": "",
+        }
+    ref = float(u_ref)
+    test = float(u_test)
+    diff = 100.0 * (test / ref - 1.0)
+    ratio = ref / test
+    return {
+        "ref_model": ref_model,
+        "test_model": test_model,
+        "u_ref_mm": u_ref,
+        "u_test_mm": u_test,
+        "deflection_diff_pct": f"{diff:+.2f}",
+        "stiffness_ratio_Ktest_over_Kref": f"{ratio:.8f}",
+    }
+
+
+def _stiffness_row(
+    source, case, length, depth, q, et, gt, d_fe, d_rom, err, kf, notes, record,
+    ref_model="S8R continuum", test_model="Timoshenko beam", u_ref=None, u_test=None,
+):
     k_fe = _kd(q, length, d_fe) if d_fe != "" else ""
     k_rom = _kd(q, length, d_rom) if d_rom != "" else ""
     err_f = float(err)
-    return _blank(
+    if u_ref is None:
+        u_ref = d_fe
+    if u_test is None:
+        u_test = d_rom
+    row = _blank(
         record=record,
         source=source,
         case=case,
@@ -105,6 +143,8 @@ def _stiffness_row(source, case, length, depth, q, et, gt, d_fe, d_rom, err, kf,
         alpha_rom=f"{k_rom / kf:.6g}" if k_rom != "" else "",
         notes=notes,
     )
+    row.update(_comparison(ref_model, test_model, str(u_ref), str(u_test)))
+    return row
 
 
 def _beam_rows(path: Path, record: str, kf: float) -> list[dict]:
@@ -122,6 +162,24 @@ def _beam_rows(path: Path, record: str, kf: float) -> list[dict]:
             prefix = re.sub(r"[+-]?\d+\.\d+\s*$", "", prefix).rstrip()
         name = re.sub(r"\s+", " ", prefix).strip()
         # Drop a trailing thickness / mesh token run so the case name stays readable.
+        if record == "wlock":
+            risen = "0.60" in name
+            ref_model = "Timoshenko beam"
+            test_model = "w-locked S8R" if risen else "w-locked flat plate"
+            u_ref, u_test = timo, fe
+            note = "3 m square bay, q = 1e4 N/m, K_d = q L / d"
+            if risen:
+                note += (
+                    "; reference is the Timoshenko beam, not free S8R. "
+                    "u_Timoshenko = 0.01743 mm, u_wlock = 0.00841 mm, "
+                    "printed (u_wlock - u_Timoshenko) / u_Timoshenko = -51.75%, "
+                    "K_wlock / K_Timoshenko = 2.0725"
+                )
+        else:
+            ref_model = "S8R continuum"
+            test_model = "Timoshenko beam"
+            u_ref, u_test = fe, timo
+            note = "3 m square bay, q = 1e4 N/m, K_d = q L / d"
         rows.append(
             _stiffness_row(
                 path.name,
@@ -135,8 +193,12 @@ def _beam_rows(path: Path, record: str, kf: float) -> list[dict]:
                 timo,
                 match.group(1),
                 kf,
-                "3 m square bay, q = 1e4 N/m, K_d = q L / d",
+                note,
                 record,
+                ref_model=ref_model,
+                test_model=test_model,
+                u_ref=u_ref,
+                u_test=u_test,
             )
         )
     if not rows:
@@ -198,8 +260,12 @@ def _xstrut(kf: float) -> list[dict]:
             shell.group(2),
             f"{100.0 * (float(shell.group(1)) / float(shell.group(2)) - 1.0):+.2f}",
             kf,
-            "L = 12 m, D = 6 m; error here is shell against Timoshenko, not the X-strut panel",
+            "L = 12 m, D = 6 m; printed error is shell against Timoshenko, not the X-strut panel",
             "xstrut",
+            ref_model="free S8R shell",
+            test_model="Timoshenko beam",
+            u_ref=shell.group(1),
+            u_test=shell.group(2),
         )
     ]
     for line in text.splitlines():
@@ -223,8 +289,16 @@ def _xstrut(kf: float) -> list[dict]:
                 dx,
                 err,
                 kf,
-                "ROM deflection is the X-strut grid; continuum deflection is the shell mid-span",
+                (
+                    "ROM deflection is the X-strut grid; continuum deflection is the shell mid-span. "
+                    "K_xstrut/K_S8R = u_S8R/u_xstrut. The 0.50 m panel is the building factor 0.88699471. "
+                    "A deflection error of +12.74% is not a stiffness factor of 1.1274."
+                ),
                 "xstrut",
+                ref_model="free S8R shell",
+                test_model=f"X-strut panel {panel} m",
+                u_ref=shell.group(1),
+                u_test=dx,
             )
         )
     if len(rows) != 3:
@@ -413,9 +487,42 @@ def build_rows() -> list[dict]:
     if len(rung4) != 11:
         raise RuntimeError(f"expected 11 rung-4 rows, got {len(rung4)}")
     wlock = _beam_rows(VAL / "rung4_wlock.txt", "wlock", kf)
+    for row in rung4:
+        if row["d_continuum_mm"] == "0.02018" and row["d_rom_mm"] == "0.01743":
+            row.update(_comparison("free S8R continuum", "Timoshenko beam", "0.02018", "0.01743"))
+            row["notes"] += (
+                "; free S8R continuum u = 0.02018 mm, Timoshenko beam u = 0.01743 mm. "
+                "Printed error +15.80% is (u_S8R - u_Timoshenko) / u_Timoshenko."
+            )
+    locked = next(row for row in wlock if row["test_model"] == "w-locked S8R")
+    free_vs_lock = _blank(
+        record="wlock",
+        source="rung4_storey.txt+rung4_wlock.txt",
+        case="w-locked S8R against free S8R",
+        L_m="3",
+        D_m="3",
+        q_N_per_m=f"{Q_PATCH:.6g}",
+        d_continuum_mm="0.02018",
+        d_rom_mm=locked["u_test_mm"],
+        within_5pct="no",
+        notes=(
+            "Same 0.60 m rise, t = 54.9 mm, 3 m shell. "
+            "Free S8R continuum u = 0.02018 mm from rung4_storey.txt. "
+            "w-locked S8R u = 0.00841 mm from rung4_wlock.txt. "
+            "Deflection difference (u_wlock - u_free) / u_free = -58.33%. "
+            "K_wlock/K_S8R = 0.02018/0.00841 = 2.39952438. "
+            "This is the building factor. "
+            "The printed -51.75% is u_wlock against the Timoshenko beam 0.01743 mm, "
+            "and K_wlock/K_Timoshenko = 2.0725. That printed row stays beside this one."
+        ),
+    )
+    free_vs_lock.update(_comparison(
+        "free S8R continuum", "w-locked S8R", "0.02018", locked["u_test_mm"],
+    ))
     rows = []
     rows.extend(rung4)
     rows.extend(wlock)
+    rows.append(free_vs_lock)
     rows.extend(_xstrut(kf))
     rows.extend(_rung2(kf))
     rows.extend(_alpha_cells(kf))
@@ -431,7 +538,12 @@ def build_rows() -> list[dict]:
                 f"{len(outside)} of {len(rung4)} rung-4 rows are outside 5%. "
                 "The flat 12x12 row and the rise 0.30 m cross are inside. "
                 "The w-lock rise is a separate row at the printed -51.75%. "
-                "The X-strut panels are separate rows at the printed +9.83% and +12.74%."
+                "The X-strut panels are separate rows at the printed +9.83% and +12.74%. "
+                "Building stiffness ratios are K_xstrut/K_S8R = 0.88699471 and "
+                "K_wlock/K_S8R = 2.39952438. "
+                "Free S8R on the rise 0.60 m shell is 0.02018 mm, w-locked S8R is 0.00841 mm, "
+                "and the Timoshenko beam is 0.01743 mm. "
+                "K_wlock/K_Timoshenko = 2.0725."
             ),
         )
     )

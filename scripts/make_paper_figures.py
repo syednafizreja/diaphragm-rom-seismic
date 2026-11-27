@@ -23,6 +23,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle
 import numpy as np
 
+from partC_building.coupling_regime import K_WLOCK, K_XSTRUT
 from partC_building.error_law import appendage_error, two_dof_error
 from partC_building.ground_motions import ec8_se, load_suite, response_spectrum
 
@@ -142,7 +143,7 @@ def fig1(modal: list[dict]) -> None:
     boxes = (
         (0.3, "CalculiX 2.23\nS8R cell"),
         (3.3, "Recorded Et, Gt\nand S8R ratio"),
-        (6.3, "Factors 1, 0.50,\n1.1274, 0.4825"),
+        (6.3, f"Factors 1, 0.50,\n{K_XSTRUT:.3f}, {K_WLOCK:.3f}"),
         (9.3, "OpenSees fiber\nwall-frame"),
     )
     for x, text in boxes:
@@ -185,16 +186,24 @@ def fig2(modal: list[dict], periods: list[dict]) -> None:
 
 
 def fig3(audit: list[dict]) -> None:
-    chosen = [
-        row for row in audit
-        if row["record"] in {"xstrut", "wlock"} and row["error_pct_printed"] not in {"", None}
-    ]
-    labels, values, colors = [], [], []
-    for row in chosen:
-        labels.append(row["case"].replace("equal V ", ""))
-        values.append(float(row["error_pct_printed"]))
-        colors.append("#3d6b4f" if row["within_5pct"] == "yes" else "#b3402e")
-    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    order = (
+        ("free S8R continuum", "Timoshenko beam", "0.02018", "0.01743"),
+        ("Timoshenko beam", "w-locked S8R", "0.01743", "0.00841"),
+        ("free S8R continuum", "w-locked S8R", "0.02018", "0.00841"),
+        ("free S8R shell", "X-strut panel 1.00 m", "0.11915", "0.13087"),
+        ("free S8R shell", "X-strut panel 0.50 m", "0.11915", "0.13433"),
+        ("free S8R shell", "Timoshenko beam", "0.11915", "0.11939"),
+        ("Timoshenko beam", "w-locked flat plate", "0.00782", "0.00759"),
+    )
+    by_key = {
+        (row.get("ref_model", ""), row.get("test_model", ""), row.get("u_ref_mm", ""), row.get("u_test_mm", "")): row
+        for row in audit
+    }
+    chosen = [by_key[key] for key in order]
+    labels = [f"{row['test_model']} vs {row['ref_model']}" for row in chosen]
+    values = [float(row["deflection_diff_pct"]) for row in chosen]
+    colors = ["#3d6b4f" if abs(value) <= 5.0 else "#b3402e" for value in values]
+    fig, ax = plt.subplots(figsize=(7.4, 4.8))
     y = np.arange(len(values))
     ax.barh(y, values, color=colors, height=0.7)
     ax.axvline(5, color="#4c4c4c", lw=0.6, ls="--")
@@ -202,7 +211,16 @@ def fig3(audit: list[dict]) -> None:
     ax.axvline(0, color="#111111", lw=0.5)
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=7)
-    ax.set_xlabel("Recorded error (%)")
+    span = max(abs(min(values)), abs(max(values)))
+    ax.set_xlim(-span * 1.85, span * 1.55)
+    for index, (row, value) in enumerate(zip(chosen, values)):
+        ratio = row["stiffness_ratio_Ktest_over_Kref"]
+        x = value + (1.0 if value >= 0 else -1.0)
+        ax.text(
+            x, index, f"{value:+.2f}%   K {ratio}",
+            va="center", ha="left" if value >= 0 else "right", fontsize=6.5, color=colors[index],
+        )
+    ax.set_xlabel(r"Deflection difference $(u_{\mathrm{test}} - u_{\mathrm{ref}}) / u_{\mathrm{ref}}$ (%)")
     ax.invert_yaxis()
     _save(fig, FIGURES / "fig3_rom_stiffness_audit")
 
@@ -443,7 +461,7 @@ def graphical_abstract(document: dict) -> None:
     chosen = document["chosen_law"]
     rho = np.linspace(0.05, 2.0, 200)
     alpha_ref = float(document["analytical_thresholds_vs_Td_over_Tw"]["alpha_ref"])
-    for model, scale in (("rigid", math.inf), ("rom_wlock", 0.4825), ("rom_xstrut", 1.1274)):
+    for model, scale in (("rigid", math.inf), ("rom_wlock", K_WLOCK), ("rom_xstrut", K_XSTRUT)):
         if chosen == "appendage":
             curve = [appendage_error(float(r), scale) for r in rho]
         else:
