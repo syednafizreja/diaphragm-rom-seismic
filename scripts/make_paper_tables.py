@@ -78,7 +78,7 @@ def table_ground_motions() -> str:
     return _wrap(
         "ESM 3.0 records scaled to the EN 1998-1 Type 1 soil-B spectrum. "
         "Every waveform is site class B from a measured $V_{s30}$ and is licensed CC-BY 3.0 IT. "
-        "The 0.35g factors are the solved values; the 0.25g factors are those stored on the scaled files.",
+        "Each 0.35g factor is 1.40 times the 0.25g factor on that record.",
         "tab:ground-motions",
         "\n".join(lines),
     )
@@ -230,14 +230,20 @@ def write_facts() -> None:
     pga = [float(row["PGA_g"]) for row in meta]
     vs = [float(row["vs30_m_s"]) for row in meta]
     strains = []
+    steels = []
     for row in matrix:
         if str(row["converged"]).lower() != "true":
             continue
         for key in ("peak_wall_core_strain", "peak_col_core_strain"):
-            if row[key] != "":
+            if row.get(key, "") not in ("", None):
                 value = float(row[key])
                 if value == value:
                     strains.append(value)
+        for key in ("peak_wall_steel_strain", "peak_col_steel_strain"):
+            if row.get(key, "") not in ("", None):
+                value = float(row[key])
+                if value == value:
+                    steels.append(value)
     lines = [
         "# Facts lock",
         "",
@@ -269,7 +275,8 @@ def write_facts() -> None:
         + str(sum("timeout" in str(row.get("convergence_test", "")) for row in matrix))
         + f". Per-run cap {coverage.get('run_timeout_s')} s.",
         f"Most compressive core strain: {min(strains) if strains else 'none'}. "
-        f"Least compressive stored core strain: {max(strains) if strains else 'none'}.",
+        f"Largest absolute core strain: {max((abs(value) for value in strains), default='none')}. "
+        f"Peak tensile steel strain: {max(steels) if steels else 'none'}.",
         "",
         "## Paired errors on the long plans",
         "",
@@ -308,7 +315,10 @@ def write_facts() -> None:
         f"Chosen law: {chosen}. Rule: {law['selection_rule']}.",
         f"R2 {score['r2']}. RMSE {score['rmse']} percentage points. "
         f"Maximum absolute residual {score['max_abs_residual']}. n {score['n']}.",
-        f"Appendage R2 {law['scores']['appendage']['r2']}. Two-DOF R2 {law['scores']['two_dof']['r2']}.",
+        f"Appendage R2 {law['scores']['appendage']['r2']}. "
+        f"Two-DOF CQC R2 {law['scores']['two_dof']['r2']}. "
+        f"Code-spectrum CQC R2 {law['scores'].get('two_dof_code', {}).get('r2', 'none')}. "
+        f"Ductility-adjusted CQC R2 {law['scores'].get('two_dof_ductility', {}).get('r2', 'none')}.",
         "Analytical Td/Tw crossings of the chosen law, at the median tested alpha:",
     ]
     for name, block in law["analytical_thresholds_vs_Td_over_Tw"].items():
@@ -329,7 +339,9 @@ def write_facts() -> None:
         "and half of the uncracked S8R stiffness for cracking. "
         "Peak wall drift and peak mid-span drift are interstorey drift ratios. "
         "On the bare frame the wall-base-shear column is the total base shear. "
-        "Core strain is the most compressive confined-fiber strain at hinge sections 1 and 6.",
+        "Core strain is the most compressive confined-fiber strain at Gauss point 1 "
+        "of the plastic-hinge dispBeamColumn. Steel strain is the peak tensile bar strain "
+        "at that same point.",
         "",
     ]
     FACTS.parent.mkdir(parents=True, exist_ok=True)

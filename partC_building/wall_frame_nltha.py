@@ -11,12 +11,13 @@ Timoshenko beam as partA_mechanics.reduced. Variant factors use the recorded
 X-strut and w-lock errors.
 
 OpenSees units are kN, m and s. The two walls at one end are one fiber
-section of twice the area. Cover concrete is the C30/37 characteristic curve
-with a falling branch. Confined cores use the Mander rectangle and fall to
-0.20 fcc. Plastic hinges use EN 1998-3:2005 expression (A.9), with the wall
-length as the section depth at the base and the column depth on the frame
-members. Author to confirm the member sizes, the fishbone beam springs, the
-0.5 shear factor, and expression (A.9) against the licensed code PDF.
+section of twice the area. Cover and confined core are zero-tension Concrete01.
+Compression keeps the verified fpc, epsc0, fpcu and epsU. Reinforcement is
+Steel02. Walls and columns are displacement-based fiber elements. The plastic
+hinge is its own element of the EN 1998-3 (A.9) length, with three
+Gauss-Legendre points. The rest of the storey is two elements. Author to
+confirm the member sizes, the fishbone beam springs, the 0.5 shear factor,
+and expression (A.9) against the licensed code PDF.
 """
 from __future__ import annotations
 
@@ -52,10 +53,7 @@ STEEL_CR1 = 0.925
 STEEL_CR2 = 0.15
 ETS = 1.5e6
 LAMBDA = 0.1
-# Small parallel stiffness so a flat post-peak tangent does not make the
-# section Newton singular. The Concrete02 envelope itself still softens.
-E_RES = 1.0e-3 * EC
-# Unconfined cover. fpcu = 0.20 fpc at epsU = -0.005.
+# Unconfined cover. fpcu = 0.20 fpc at epsU = -0.005. Zero tension: Concrete01.
 COVER_FPC = -30.0e3
 COVER_EPS0 = -0.002
 COVER_FPCU = -6.0e3
@@ -229,7 +227,7 @@ def archetype_by_name(name: str) -> Archetype:
 
 
 def _concrete_law(confined: dict | None) -> dict:
-    """Concrete02 envelope. Compression is negative. The branch falls to 0.20 fpc.
+    """Concrete01 envelope. Compression is negative. The branch falls to 0.20 fpc.
 
     Unconfined cover is the stated C30/37 curve. A confined core uses the Mander
     peak and the Mander, Priestley and Park ultimate strain, then the same
@@ -277,8 +275,8 @@ def hinge_lengths(n_storey: int) -> dict:
     Lv for a column is half the storey, the fishbone inflection. Lv for the
     wall base is (2/3) of the building height, the shear span of a uniform
     cantilever. The wall section depth in (A.9) is lw. A frame member uses its
-    own depth. The value passed to HingeRadau is capped so the two end hinges
-    fit inside the 3.3 m storey element.
+    own depth. The base-wall length is the (A.9) value when it leaves a
+    positive clear span in the 3.3 m storey. The other wall end is shorter.
     """
     lp_column = plastic_hinge_length(0.5 * STOREY_H, COL_H, COL_BAR_D)
     height = n_storey * STOREY_H
@@ -400,8 +398,7 @@ def _stress(eps: float, law: dict) -> tuple[float, float]:
         power = (1.0 + abs(en) ** STEEL_R0) ** (1.0 / STEEL_R0)
         stress = STEEL_B * ES * eps + (1.0 - STEEL_B) * ES * eps / power
         return stress, ES
-    stress, tangent = _concrete_stress(eps, law)
-    return stress + E_RES * eps, tangent + E_RES
+    return _concrete_stress(eps, law)
 
 
 def _concrete_stress(eps: float, law: dict) -> tuple[float, float]:
@@ -409,15 +406,8 @@ def _concrete_stress(eps: float, law: dict) -> tuple[float, float]:
     epsc0 = law["epsc0"]
     fpcu = law["fpcu"]
     eps_u = law["epsU"]
-    ec = 2.0 * fpc / epsc0
     if eps >= 0.0:
-        ept = FCTM / ec
-        if eps <= ept:
-            return ec * eps, ec
-        stress = FCTM - ETS * (eps - ept)
-        if stress <= 0.0:
-            return 0.0, 0.0
-        return stress, -ETS
+        return 0.0, 0.0
     if eps >= epsc0:
         x = eps / epsc0
         return fpc * (2.0 * x - x * x), fpc * (2.0 / epsc0 - 2.0 * eps / epsc0 ** 2)
@@ -428,28 +418,33 @@ def _concrete_stress(eps: float, law: dict) -> tuple[float, float]:
 
 
 def _yield_equilibrium(fibers) -> dict:
-    """First-yield, N = 0. Fiber stress resultant against an OpenSees zero-length section."""
+    """First-yield, N = 0. Fiber stress resultant against an OpenSees zero-length section.
+
+    Zero-tension concrete makes the axial residual non-smooth, so the curvature
+    that balances N is bracketed rather than stepped with a tangent.
+    """
+    from scipy.optimize import brentq
+
     laws = _laws()
     z_bar = max(y for y, _z, _a, name in fibers if name == "steel")
     eps_y = FY / ES
 
-    def residual(phi: float) -> tuple[float, float]:
+    def axial_only(phi: float) -> float:
         eps_a = eps_y - phi * z_bar
-        return section_equilibrium(phi, eps_a, fibers, laws)
+        axial, _moment = section_equilibrium(phi, eps_a, fibers, laws)
+        return axial
 
-    phi = eps_y / (2.0 * z_bar)
-    for _ in range(40):
-        axial, _moment = residual(phi)
-        dphi = 1.0e-7
-        axial2, _m2 = residual(phi + dphi)
-        slope = (axial2 - axial) / dphi
-        if abs(slope) < 1.0e-8:
-            break
-        step = axial / slope
-        phi -= step
-        if abs(step) < 1.0e-9:
-            break
-    axial, moment = residual(phi)
+    lo, hi = 1.0e-6, 5.0e-3
+    flo, fhi = axial_only(lo), axial_only(hi)
+    grows = 0
+    while flo * fhi > 0.0 and grows < 8:
+        hi *= 2.0
+        fhi = axial_only(hi)
+        grows += 1
+    if flo * fhi > 0.0:
+        raise RuntimeError("yield curvature was not bracketed")
+    phi = float(brentq(axial_only, lo, hi, xtol=1.0e-12))
+    axial, moment = section_equilibrium(phi, eps_y - phi * z_bar, fibers, laws)
     m_ops = _opensees_section_moment(fibers, phi)
     rel = abs(m_ops - abs(moment)) / abs(moment)
     return {
@@ -524,16 +519,24 @@ def _opensees_section_moment(fibers, phi: float) -> float:
 
 
 def _define_materials(laws) -> None:
-    # Tag 9 is the residual tangent, in parallel with each concrete law.
-    ops.uniaxialMaterial("Elastic", 9, E_RES)
-    for tag, key in ((1, "cover"), (2, "core"), (3, "wallcore")):
+    # Concrete01 is compression only. The four arguments are the verified branch.
+    # A parallel modulus of 1e-4 Ec keeps the section tangent invertible when a
+    # fiber sits on the zero-tension or residual plateau. At the cover peak the
+    # added stress is about 0.02% of fpc.
+    # A parallel modulus of 1e-4 Ec keeps the tangent invertible on the
+    # zero-tension and residual plateaus. At the cover peak the added stress
+    # is about 0.02% of fpc.
+    ops.uniaxialMaterial("Elastic", 9, 1.0e-4 * EC)
+    for tag, key in ((101, "cover"), (102, "core"), (103, "wallcore")):
         law = laws[key]
         ops.uniaxialMaterial(
-            "Concrete02", 100 + tag, law["fpc"], law["epsc0"], law["fpcu"], law["epsU"],
-            LAMBDA, FCTM, ETS,
+            "Concrete01", tag, law["fpc"], law["epsc0"], law["fpcu"], law["epsU"],
         )
-        ops.uniaxialMaterial("Parallel", tag, 100 + tag, 9)
-    ops.uniaxialMaterial("Steel02", 5, FY, ES, STEEL_B, STEEL_R0, STEEL_CR1, STEEL_CR2)
+        ops.uniaxialMaterial("Parallel", tag + 10, tag, 9)
+        # A trial past 5% strain fails the step instead of committing a spun hinge.
+        ops.uniaxialMaterial("MinMax", tag - 100, tag + 10, "-min", -0.05, "-max", 0.05)
+    ops.uniaxialMaterial("Steel02", 105, FY, ES, STEEL_B, STEEL_R0, STEEL_CR1, STEEL_CR2)
+    ops.uniaxialMaterial("MinMax", 5, 105, "-min", -0.05, "-max", 0.05)
 
 
 @dataclass
@@ -548,6 +551,8 @@ class Built:
     mid_x: float
     kd_n_per_m: float
     factor: float
+    wall_hinges: list = field(default_factory=list)
+    col_hinges: list = field(default_factory=list)
 
 
 def _dia_properties(arch: Archetype, variant: str) -> tuple[float, float, float]:
@@ -668,6 +673,8 @@ def build(arch: Archetype, variant: str, mesh_scale: float | None = None) -> Bui
     col = {}
     dia = {}
     bases = []
+    wall_hinges: list[int] = []
+    col_hinges: list[int] = []
     z = [i * STOREY_H for i in range(arch.n_storey + 1)]
     for i in range(n_line):
         x = i * BAY
@@ -689,26 +696,19 @@ def build(arch: Archetype, variant: str, mesh_scale: float | None = None) -> Bui
                 else:
                     ops.fix(dtag, 1, 0, 1, 1, 1, 0)
                     ops.equalDOF(dtag, ctag, 2)
-        if i not in (0, n_line - 1) or not arch.walls:
-            for lev in range(arch.n_storey):
-                ops.element(
-                    "forceBeamColumn", 30_000 + i * 100 + lev,
-                    col[(i, lev)], col[(i, lev + 1)], 1, 1,
-                    "-iter", 60, 1.0e-8,
-                )
+        is_wall = arch.walls and i in (0, n_line - 1)
+        hinges = hinge_lengths(arch.n_storey)
+        for lev in range(arch.n_storey):
+            _mesh_storey(
+                i, lev, z[lev], is_wall, hinges, col,
+                wall_hinges if is_wall else col_hinges,
+            )
+        if not is_wall:
             for lev in range(1, arch.n_storey + 1):
                 dummy = 40_000 + i * 100 + lev
                 ops.node(dummy, i * BAY, B_WIDTH / 2.0, z[lev])
                 ops.fix(dummy, 1, 1, 1, 1, 1, 1)
                 ops.element("zeroLength", 41_000 + i * 100 + lev, dummy, col[(i, lev)], "-mat", 20, "-dir", 4)
-        else:
-            for lev in range(arch.n_storey):
-                integ = 2 if lev == 0 else 3
-                ops.element(
-                    "forceBeamColumn", 50_000 + i * 100 + lev,
-                    col[(i, lev)], col[(i, lev + 1)], 1, integ,
-                    "-iter", 60, 1.0e-8,
-                )
     # Mid-bay diaphragm nodes.
     for i in range(arch.n_bay):
         x = (i + 0.5) * BAY
@@ -756,32 +756,138 @@ def build(arch: Archetype, variant: str, mesh_scale: float | None = None) -> Bui
         arch=arch, variant=variant, col=col, dia=dia, base=bases,
         wall_lines=[0, arch.n_bay] if arch.walls else [],
         centre_line=centre, mid_x=arch.length / 2.0, kd_n_per_m=kd,
-        factor=FACTORS[variant],
+        factor=FACTORS[variant], wall_hinges=wall_hinges, col_hinges=col_hinges,
     )
 
 
+def _lump_uniaxial(fibers: list[tuple]) -> list[tuple]:
+    """Same-y fibers share one strain when curvature about the section z axis is the only demand.
+
+    Joints fix rotation about global Y, so the vertical members do not curve
+    about local y. Areas at one lever arm and one material add. The stress
+    resultants in axial force and in-plane moment stay the same.
+    """
+    totals: dict[tuple[float, str], float] = {}
+    for y, _z, area, name in fibers:
+        key = (round(float(y), 6), str(name))
+        totals[key] = totals.get(key, 0.0) + float(area)
+    return [(y, 0.0, area, name) for (y, name), area in totals.items()]
+
+
+def _origin_tangent(name: str, laws: dict) -> float:
+    """Uniaxial modulus at zero strain. Concrete01 starts on the parabola through the peak."""
+    if name == "steel":
+        return ES
+    law = laws[name]
+    return 2.0 * float(law["fpc"]) / float(law["epsc0"])
+
+
+def _elastic_resultants(fibers: list[tuple], laws: dict) -> tuple[float, float, float]:
+    """EA, EIz (about z, lever y), EIy (about y, lever z) at the origin tangent."""
+    ea = eiz = eiy = 0.0
+    for y, z, area, name in fibers:
+        modulus = _origin_tangent(name, laws)
+        ea += modulus * area
+        eiz += modulus * area * y * y
+        eiy += modulus * area * z * z
+    return ea, eiz, eiy
+
+
+def _put_elastic(tag: int, agg: int, fibers: list[tuple], laws: dict, shear_vy: int) -> None:
+    ea, eiz, eiy = _elastic_resultants(fibers, laws)
+    area = ea / EC
+    iz = eiz / EC
+    iy = max(eiy / EC, 1.0e-6)
+    ops.section("Elastic", tag, EC, area, iz, iy, EC / (2.0 * (1.0 + NU)), 1.0)
+    ops.section("Aggregator", agg, shear_vy, "Vy", 22, "Vz", 23, "T", "-section", tag)
+
+
 def _section_library(arch: Archetype) -> None:
-    hinges = hinge_lengths(arch.n_storey)
+    del arch
+    laws = _laws()
     n_parallel = WIDTH_BAYS + 1
+    column = column_fibers(n_parallel)
     ops.section("Fiber", 1, "-GJ", 1.0)
-    for y, z, area, name in column_fibers(n_parallel):
+    for y, z, area, name in _lump_uniaxial(column):
         mat = {"cover": 1, "core": 2, "wallcore": 3, "steel": 5}[name]
         ops.fiber(y, z, area, mat)
     ops.section("Aggregator", 11, 22, "Vy", 22, "Vz", 23, "T", "-section", 1)
-    lp_c = hinges["Lp_column_m"]
-    ops.beamIntegration("HingeRadau", 1, 11, lp_c, 11, lp_c, 11)
-    ops.section("Fiber", 2, "-GJ", 1.0)
+    ops.beamIntegration("Legendre", 1, 11, 3)
+    # Clear-span column elements stay dispBeamColumn. Their section is the
+    # origin-tangent elastic equivalent, so the plastic rotation sits in Lp.
+    _put_elastic(3, 13, column, laws, 22)
+    ops.beamIntegration("Legendre", 3, 13, 2)
+    wall = []
     for _copy in range(WALLS_PER_END):
-        for y, z, area, name in wall_fibers():
-            mat = {"cover": 1, "core": 2, "wallcore": 3, "steel": 5}[name]
-            ops.fiber(y, z, area, mat)
+        wall.extend(wall_fibers())
+    ops.section("Fiber", 2, "-GJ", 1.0)
+    for y, z, area, name in _lump_uniaxial(wall):
+        mat = {"cover": 1, "core": 2, "wallcore": 3, "steel": 5}[name]
+        ops.fiber(y, z, area, mat)
     ops.section("Aggregator", 12, 21, "Vy", 22, "Vz", 23, "T", "-section", 2)
-    # Tag 2 is the ground-storey wall: the long hinge is at the base (node I).
-    # Tag 3 is an upper storey: both ends use the shorter wall-end length.
-    lp_b = hinges["Lp_wall_base_m"]
-    lp_o = hinges["Lp_wall_other_m"]
-    ops.beamIntegration("HingeRadau", 2, 12, lp_b, 12, lp_o, 12)
-    ops.beamIntegration("HingeRadau", 3, 12, lp_o, 12, lp_o, 12)
+    # Three Gauss-Legendre points. The hinge length is the node spacing.
+    ops.beamIntegration("Legendre", 2, 12, 3)
+    _put_elastic(4, 14, wall, laws, 21)
+    ops.beamIntegration("Legendre", 4, 14, 2)
+
+
+def _mesh_storey(line: int, lev: int, z0: float, is_wall: bool, hinges: dict, col: dict, hinge_tags: list) -> None:
+    """Plastic-hinge dispBeamColumn of length Lp, then two elements on the clear height.
+
+    A wall hinge sits at the base of the storey. The ground storey uses the
+    long (A.9) wall length. A column has a hinge at each end. Node I of a
+    hinge element is the member end, so Gauss point 1 is the point nearest
+    that end.
+    """
+    height = STOREY_H
+    x = line * BAY
+    stations = []
+    if is_wall:
+        lp = hinges["Lp_wall_base_m"] if lev == 0 else hinges["Lp_wall_other_m"]
+        if lp <= 0.05 or lp >= height - 0.10:
+            raise RuntimeError(f"wall Lp {lp} does not fit in the storey")
+        clear = height - lp
+        stations = [lp, lp + 0.5 * clear]
+        # Plastic hinge only at the base of the wall. An upper-storey fiber
+        # hinge lost its tangent at first cracking and the joint spun.
+        hinge_slots = {0} if lev == 0 else set()
+        integ = 2
+        integ_clear = 4
+        kind = 50_000
+    else:
+        lp = hinges["Lp_column_m"]
+        if 2.0 * lp >= height - 0.10:
+            raise RuntimeError(f"column Lp {lp} does not fit twice in the storey")
+        clear = height - 2.0 * lp
+        stations = [lp, lp + 0.5 * clear, height - lp]
+        hinge_slots = {0, 3}
+        integ = 1
+        integ_clear = 3
+        kind = 30_000
+    nodes = [col[(line, lev)]]
+    for mark, dz in enumerate(stations, start=1):
+        tag = 90_000 + line * 200 + lev * 10 + mark
+        ops.node(tag, x, B_WIDTH / 2.0, z0 + dz)
+        ops.fix(tag, 1, 0, 0, 0, 1, 1)
+        nodes.append(tag)
+    nodes.append(col[(line, lev + 1)])
+    pairs = []
+    if is_wall:
+        pairs = [(nodes[0], nodes[1]), (nodes[1], nodes[2]), (nodes[2], nodes[3])]
+    else:
+        # Top hinge runs from the joint down, so its first Gauss point is at the top.
+        pairs = [
+            (nodes[0], nodes[1]),
+            (nodes[1], nodes[2]),
+            (nodes[2], nodes[3]),
+            (nodes[4], nodes[3]),
+        ]
+    for slot, (ni, nj) in enumerate(pairs):
+        tag = kind + line * 100 + lev * 10 + slot
+        use = integ if slot in hinge_slots else integ_clear
+        ops.element("dispBeamColumn", tag, ni, nj, 1, use)
+        if slot in hinge_slots:
+            hinge_tags.append(tag)
 
 
 def _mass_and_gravity(arch: Archetype, col: dict, dia: dict) -> None:
@@ -846,8 +952,17 @@ def periods(n_mode: int = 3) -> list[float]:
     ops.wipeAnalysis()
     ops.constraints("Transformation")
     ops.numberer("RCM")
-    ops.system("FullGeneral")
-    values = ops.eigen("-fullGenLapack", n_mode)
+    ops.system("BandGeneral")
+    # Arpack is fast on the flexible diaphragms. A rigid floor master makes
+    # that factorization fail, so those models use the full generalized solver.
+    try:
+        values = ops.eigen(n_mode)
+    except Exception:
+        ops.wipeAnalysis()
+        ops.constraints("Transformation")
+        ops.numberer("RCM")
+        ops.system("FullGeneral")
+        values = ops.eigen("-fullGenLapack", n_mode)
     out = []
     for lam in values:
         if lam <= 0:
@@ -916,22 +1031,8 @@ def _extreme_core_points(fibers, law: str) -> list[tuple[float, float]]:
 
 
 def _member_tags(built: Built) -> tuple[list[int], list[int]]:
-    """Ground-to-roof forceBeamColumn tags. Walls use 50_000, frames use 30_000."""
-    arch = built.arch
-    walls = []
-    columns = []
-    if arch.walls:
-        for line in (0, arch.n_bay):
-            for lev in range(arch.n_storey):
-                walls.append(50_000 + line * 100 + lev)
-        for line in range(1, arch.n_bay):
-            for lev in range(arch.n_storey):
-                columns.append(30_000 + line * 100 + lev)
-    else:
-        for line in range(arch.n_bay + 1):
-            for lev in range(arch.n_storey):
-                columns.append(30_000 + line * 100 + lev)
-    return walls, columns
+    """Plastic-hinge dispBeamColumn tags. Walls use 50_000, frames use 30_000."""
+    return list(built.wall_hinges), list(built.col_hinges)
 
 
 def _keep_min(current: float, new: float) -> float:
@@ -942,29 +1043,26 @@ def _keep_min(current: float, new: float) -> float:
     return min(current, new)
 
 
-def _min_fiber_strain(elements: list[int], points: list[tuple[float, float]]) -> float:
-    """Most compressive strain at the two hinge ends. Compression is negative.
+def _record_fiber(folder: Path, name: str, elements: list[int], y: float, z: float) -> None:
+    """Gauss point 1 of each hinge element. Node I is the member end."""
+    if not elements:
+        return
+    ops.recorder(
+        "Element", "-file", str(folder / name), "-time", "-precision", 8,
+        "-ele", *elements, "section", 1, "fiber", y, z, "stressStrain",
+    )
 
-    HingeRadau reports the end hinges on sections 1 and 6. A missing section
-    returns an empty response and is skipped.
-    """
-    if not elements or not points:
+
+def _peak_recorded(path: Path, n_ele: int, how: str) -> float:
+    table = _as_table(path)
+    if table.size == 0 or table.shape[1] < 2:
         return float("nan")
-    worst = 0.0
-    found = False
-    for ele in elements:
-        for sec in (1, 6):
-            for y, z in points:
-                resp = ops.eleResponse(
-                    ele, "section", sec, "fiber", y, z, "stressStrain",
-                )
-                if not resp or len(resp) < 2:
-                    continue
-                found = True
-                worst = min(worst, float(resp[-1]))
-    if not found:
-        return float("nan")
-    return worst
+    data = table[:, 1:]
+    if n_ele > 0 and data.shape[1] == 2 * n_ele:
+        data = data[:, 1::2]
+    if how == "min":
+        return float(np.min(data))
+    return float(np.max(data))
 
 
 def _mid_bay_index(arch: Archetype) -> int:
@@ -1103,8 +1201,8 @@ def _history_edps(built: Built, folder: Path, acc: list[float], dt_rec: float) -
     }
 
 
-def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float = 0.01) -> dict:
-    """Newmark on the committed-stiffness Rayleigh model. Substeps when Newton stalls."""
+def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float = 0.02) -> dict:
+    """HHT on the committed-stiffness Rayleigh model. Substeps when Newton stalls."""
     t_modes = periods(3)
     if len(t_modes) < 1:
         raise RuntimeError("eigen returned no period")
@@ -1118,20 +1216,31 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     ops.wipeAnalysis()
     ops.constraints("Transformation")
     ops.numberer("RCM")
-    ops.system("BandGeneral")
+    # P-Delta makes the tangent unsymmetric. UmfPack factors that; BandGeneral was the step cost.
+    ops.system("UmfPack")
     # Primary test is the displacement increment, in metres and radians.
     # EnergyIncr is kN·m. The last fallback is still NormDispIncr 1e-5.
     ops.test("NormDispIncr", 1.0e-6, 40, 0)
     ops.algorithm("KrylovNewton")
-    ops.integrator("Newmark", 0.5, 0.25)
+    # alpha < 1 adds a little high-frequency dissipation so the zero-tension
+    # kink does not throw the step off the softening branch. alpha = 1 is Newmark.
+    ops.integrator("HHT", 0.9)
     ops.analysis("Transient")
     folder = Path(tempfile.mkdtemp(prefix="nltha_edp_"))
     _start_history(built, folder)
     wall_eles, col_eles = _member_tags(built)
-    wall_pts = _extreme_core_points(wall_fibers(), "wallcore")
-    col_pts = _extreme_core_points(column_fibers(1), "core")
-    peak_wall_strain = _min_fiber_strain(wall_eles, wall_pts)
-    peak_col_strain = _min_fiber_strain(col_eles, col_pts)
+    wall_core = _extreme_core_points(wall_fibers(), "wallcore")
+    wall_steel = _extreme_core_points(wall_fibers(), "steel")
+    col_core = _extreme_core_points(column_fibers(1), "core")
+    col_steel = _extreme_core_points(column_fibers(1), "steel")
+    for label, elements, points in (
+        ("wall_core", wall_eles, wall_core),
+        ("wall_steel", wall_eles, wall_steel),
+        ("col_core", col_eles, col_core),
+        ("col_steel", col_eles, col_steel),
+    ):
+        for index, (y, z) in enumerate(points):
+            _record_fiber(folder, f"{label}_{index}.txt", elements, y, z)
     t_end = dt_rec * (len(acc) - 1)
     t = 0.0
     step = dt_step
@@ -1142,7 +1251,25 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     converged = False
     try:
         while t < t_end - 1.0e-8:
-            this = min(step, t_end - t)
+            remain = t_end - t
+            if step >= dt_step - 1.0e-12 and remain >= dt_step - 1.0e-12:
+                n_batch = min(10, int(math.floor((remain + 1.0e-9) / dt_step)))
+                ops.test("NormDispIncr", 1.0e-6, 25, 0)
+                ops.algorithm(
+                    "NewtonLineSearch", "-type", "Bisection", "-tol", 0.8,
+                    "-maxIter", 20, "-minEta", 0.01, "-maxEta", 1.0,
+                )
+                t0 = float(ops.getTime())
+                code = ops.analyze(n_batch, dt_step)
+                t = float(ops.getTime())
+                n_ok += max(0, int(round((t - t0) / dt_step)))
+                if code == 0:
+                    used = int(_as_float(ops.testIter()))
+                    max_norm = max(max_norm, _converged_norm(used))
+                    continue
+            this = min(step, t_end - float(ops.getTime()))
+            if this <= 1.0e-12:
+                break
             ok, norm, _iters, test_name = _one_step(this)
             if not ok:
                 step = this * 0.5
@@ -1150,18 +1277,22 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
                 if step < dt_step / 256.0:
                     break
                 continue
-            t += this
+            t = float(ops.getTime())
             n_ok += 1
             max_norm = max(max_norm, norm)
             if test_name != "NormDispIncr 1e-6":
                 loosest = test_name
             step = min(dt_step, step * 1.25)
-            peak_wall_strain = _keep_min(peak_wall_strain, _min_fiber_strain(wall_eles, wall_pts))
-            peak_col_strain = _keep_min(peak_col_strain, _min_fiber_strain(col_eles, col_pts))
         else:
+            converged = True
+        if t >= t_end - 1.0e-6:
             converged = True
         ops.remove("recorders")
         edps = _history_edps(built, folder, acc, dt_rec)
+        peak_wall_strain = _group_peak(folder, "wall_core", len(wall_eles), len(wall_core), "min")
+        peak_col_strain = _group_peak(folder, "col_core", len(col_eles), len(col_core), "min")
+        peak_wall_steel = _group_peak(folder, "wall_steel", len(wall_eles), len(wall_steel), "max")
+        peak_col_steel = _group_peak(folder, "col_steel", len(col_eles), len(col_steel), "max")
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     edps["converged"] = converged
@@ -1172,8 +1303,20 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     edps["n_steps"] = n_ok
     edps["peak_wall_core_strain"] = peak_wall_strain
     edps["peak_col_core_strain"] = peak_col_strain
+    edps["peak_wall_steel_strain"] = peak_wall_steel
+    edps["peak_col_steel_strain"] = peak_col_steel
     edps["residual_midspan_drift"] = edps["residual_column_drift"]
     return edps
+
+
+def _group_peak(folder: Path, label: str, n_ele: int, n_pts: int, how: str) -> float:
+    if n_ele < 1 or n_pts < 1:
+        return float("nan")
+    values = [_peak_recorded(folder / f"{label}_{index}.txt", n_ele, how) for index in range(n_pts)]
+    finite = [value for value in values if value == value]
+    if not finite:
+        return float("nan")
+    return min(finite) if how == "min" else max(finite)
 
 
 def _write_accel_file(accel_g: np.ndarray) -> Path:
@@ -1203,7 +1346,6 @@ def _one_step(dt: float) -> tuple[bool, float, int, str]:
     """
     tests = (
         ("NormDispIncr", 1.0e-6, "NormDispIncr 1e-6"),
-        ("EnergyIncr", 1.0e-8, "EnergyIncr 1e-8"),
         ("NormDispIncr", 1.0e-5, "NormDispIncr 1e-5"),
     )
     algorithms = (

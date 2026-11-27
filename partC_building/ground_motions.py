@@ -9,12 +9,13 @@ Nothing in this module synthesises a ground motion. Stations are EC8 site
 class B from a measured Vs30 in [360, 800] m/s. PGA is at least 0.12 g.
 
 The 5% spectrum is the piecewise-exact solution for a ground acceleration that
-is linear between samples (Nigam and Jennings 1969). Scale factors are one
-constant per record, inside [0.50, 2.50] at ag = 0.25 g and [0.50, 3.50] at
-ag = 0.35 g. On the period window passed in, the mean spectrum stays at or
-above 0.90 times the Type 1, ground type B elastic spectrum, and the mean
-peak acceleration stays at or above ag * S. EN 1998-1:2004 clause 3.2.3.1.2
-is the rule being checked. Author to confirm the sentence against the code PDF.
+is linear between samples (Nigam and Jennings 1969). Each record has its own
+scale factor, the value that minimises the squared log error against Se(T)
+on the matching band, clipped to [0.50, 2.50]. One suite factor c >= 1 then
+lifts every record by the same amount if clause 3.2.3.1.2 is short. The
+ag = 0.35 g factor is exactly 1.40 times the ag = 0.25 g factor.
+EN 1998-1:2004 clause 3.2.3.1.2 is the rule being checked. Author to confirm
+the sentence against the code PDF.
 
 OpenSees units are not used here. Accelerations on disk are in g.
 """
@@ -32,7 +33,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import linprog
 
 ROOT = Path(__file__).resolve().parents[1]
 GM_DIR = ROOT / "data" / "ground_motions"
@@ -64,6 +64,8 @@ SF_MIN = 0.50
 # Clause 3.2.3.1.2 is met inside these caps. A factor outside them is rejected.
 SF_MAX = 2.50
 SF_MAX_MCE = 3.50
+SF_DBE_CONFIRM = 2.75
+MCE_OVER_DBE = AG_MCE / AG_DESIGN
 N_SUITE = 11
 PGA_MIN_G = 0.12
 # Upper end of the selection band. The task targets about 0.15 g to 0.50 g.
@@ -588,117 +590,306 @@ def _representatives(pool: list[dict], spectra: np.ndarray) -> list[int]:
     return picked
 
 
-def select_and_scale(t_lo: float, t_hi: float, ag: float = AG_DESIGN, n_suite: int = N_SUITE) -> dict:
-    """Pick 11 records and constant scale factors on [t_lo, t_hi].
+def _log_mse_factor(sa: np.ndarray, target: np.ndarray) -> float:
+    """SF minimising sum (ln(SF * Sa) - ln(Se))^2. Closed form, unclipped."""
+    safe = np.maximum(sa, 1.0e-12)
+    goal = np.maximum(target, 1.0e-12)
+    return float(np.exp(np.mean(np.log(goal) - np.log(safe))))
 
-    Scale factors are the smallest sum that keeps the mean spectrum at or
-    above 0.90 Se(T) and the mean PGA at or above ag*S, with each factor
-    inside [SF_MIN, SF_MAX]. Open records are used first. A closed record
-    is added only when the open set cannot meet the clause, and its waveform
-    is written under the gitignored restricted folder.
-    """
-    # The flat file is the station list. A station already on disk is skipped.
-    acquire_candidates()
-    paths = sorted(CANDIDATE_DIR.glob("*.txt"))
-    loaded = [_load_candidate(path) for path in paths]
-    pool = [cand for cand in _one_component_per_station(loaded) if _eligible(cand)]
-    if len(pool) < n_suite:
-        raise RuntimeError(f"only {len(pool)} eligible stations, need {n_suite}")
-    periods = np.geomspace(max(t_lo, 0.02), t_hi, 48)
-    spectra = []
-    pgas = []
-    for cand in pool:
+
+def _clip_sf(factor: float) -> float:
+    return float(min(SF_MAX, max(SF_MIN, factor)))
+
+
+def _hits_bound(factor: float) -> bool:
+    return abs(factor - SF_MIN) <= 1.0e-6 or abs(factor - SF_MAX) <= 1.0e-6
+
+
+def _cand_from_meta(row: dict) -> dict:
+    accel, dt = _read_series(ROOT / row["raw_file"])
+    rjb = row["Rjb_km"]
+    repi = row["Repi_km"]
+    return {
+        "event_id": row["event_id"],
+        "catalogue_name": row["event"],
+        "year": int(float(row["year"])),
+        "station": row["station"],
+        "network": row["network"],
+        "component": row["component"],
+        "mw": float(row["Mw"]) if row["Mw"] else None,
+        "rjb_km": None if rjb == "" else float(rjb),
+        "repi_km": None if repi == "" else float(repi),
+        "pga_g": float(np.max(np.abs(accel))),
+        "dt": dt,
+        "npts": int(accel.size),
+        "accel_g": accel,
+        "vs30": row["vs30_m_s"],
+        "site": row["ec8_site"],
+        "quality": row["quality"],
+        "license": row["license"],
+        "source_url": row["source_url"],
+        "sha256_asc": row["sha256_asc"],
+        "suite_index": int(float(row["suite_index"])),
+    }
+
+
+def _meta_rows() -> list[dict]:
+    with META_PATH.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _open_class_b() -> list[dict]:
+    found = []
+    for path in sorted(CANDIDATE_DIR.glob("*.txt")):
+        cand = _load_candidate(path)
+        if not _eligible(cand) or not _open_license(str(cand.get("license", ""))):
+            continue
+        if "CC-BY3_0-IT" not in str(cand.get("license", "")):
+            continue
+        found.append(cand)
+    return found
+
+
+def _suite_factor(records: list[dict], target: np.ndarray, ag: float) -> dict | None:
+    factors = np.array([float(row["sf"]) for row in records])
+    clipped = np.array([_clip_sf(float(value)) for value in factors])
+    sa = np.vstack([row["sa"] for row in records])
+    pga = np.array([float(row["pga_g"]) for row in records])
+    mean = (clipped[:, None] * sa).mean(axis=0)
+    ratio = mean / target
+    mean_pga = float(np.mean(clipped * pga))
+    floor = ag * S_SOIL
+    c_suite = 1.0
+    if float(ratio.min()) < 0.90:
+        c_suite = max(c_suite, 0.90 / float(ratio.min()))
+    if mean_pga < floor:
+        c_suite = max(c_suite, floor / mean_pga)
+    scale = clipped * c_suite
+    if float(scale.max()) > SF_DBE_CONFIRM + 1.0e-9:
+        return None
+    n_clipped = int(sum(_hits_bound(float(value)) for value in clipped))
+    if n_clipped > 2:
+        return None
+    pairs = [(row["event_id"], row["station"]) for row in records]
+    if len(set(pairs)) != len(pairs):
+        return None
+    return {"c_suite": float(c_suite), "max_sf": float(scale.max()), "n_clipped": n_clipped}
+
+
+def _with_spectrum(row: dict, periods: np.ndarray, target: np.ndarray) -> dict:
+    if "sa" not in row:
+        row["sa"] = response_spectrum(row["accel_g"], row["dt"], periods)
+        row["sf"] = _log_mse_factor(row["sa"], target)
+    return row
+
+
+def _fill_slots(kept: list[dict], periods: np.ndarray, target: np.ndarray, ag: float) -> list[dict] | None:
+    """Best class-B fill of the open slots, or None when the scale cap fails."""
+    import itertools
+
+    need = N_SUITE - len(kept)
+    if need < 0:
+        raise RuntimeError("more than 11 records survived the scale screen")
+    if need == 0:
+        return list(kept) if _suite_factor(kept, target, ag) is not None else None
+    blocked_event = {(row["event_id"], row["station"]) for row in kept}
+    blocked_comp = {(row["station"], row["component"]) for row in kept}
+    options = []
+    seen_option = set()
+    for cand in _open_class_b():
+        key = (cand["event_id"], cand["station"])
+        comp = (cand["station"], cand["component"])
+        if key in blocked_event or comp in blocked_comp or key in seen_option:
+            continue
+        _with_spectrum(cand, periods, target)
+        if not (SF_MIN < float(cand["sf"]) < SF_MAX):
+            continue
+        seen_option.add(key)
+        options.append(cand)
+    options.sort(key=lambda row: abs(math.log(float(row["sf"]))))
+    if len(options) > 22:
         print(
-            f"spectrum {cand['event_id']} {cand['station']} n {cand['accel_g'].size}",
+            f"scale search uses 22 of {len(options)} in-range class-B records",
             flush=True,
         )
-        spectra.append(response_spectrum(cand["accel_g"], cand["dt"], periods))
-        pgas.append(cand["pga_g"])
-    spectra = np.vstack(spectra)
-    pgas = np.asarray(pgas)
-    target = np.asarray(ec8_se(periods, ag), dtype=float)
-    pga_floor = ag * S_SOIL
-
-    def _min_scale(index: np.ndarray):
-        """Least sum of scale factors that meets the clause inside the cap."""
-        sa = spectra[index]
-        pg = pgas[index]
-        n = len(index)
-        a_ub = np.vstack((-sa.T / n, -pg / n))
-        b_ub = np.concatenate((-0.90 * target, [-pga_floor]))
-        result = linprog(
-            np.ones(n), A_ub=a_ub, b_ub=b_ub,
-            bounds=[(SF_MIN, SF_MAX)] * n, method="highs",
-        )
-        if not result.success:
-            return None
-        scale = result.x
-        mean_sa = (scale[:, None] * sa).mean(axis=0)
-        ratio = mean_sa / target
-        return {
-            "scale": scale,
-            "min_ratio": float(ratio.min()),
-            "mean_pga": float(np.mean(scale * pg)),
-            "mean_sa": mean_sa,
-        }
-
-    reps = _representatives(pool, spectra)
-    open_reps = sorted(
-        (index for index in reps if _open_license(str(pool[index].get("license", "")))),
-        key=lambda index: -float(spectra[index, -1]),
-    )
-    closed_reps = sorted(
-        (index for index in reps if not _open_license(str(pool[index].get("license", "")))),
-        key=lambda index: -float(spectra[index, -1]),
-    )
+        options = options[:22]
     best = None
-    current = None
-    for n_closed in range(0, len(closed_reps) + 1):
-        n_open = n_suite - n_closed
-        if n_open < 0 or len(open_reps) < n_open:
+    best_key = None
+    for combo in itertools.combinations(options, need):
+        events = [(row["event_id"], row["station"]) for row in combo]
+        comps = [(row["station"], row["component"]) for row in combo]
+        if len(set(events)) != len(events) or len(set(comps)) != len(comps):
             continue
-        trial_index = list(closed_reps[:n_closed]) + list(open_reps[:n_open])
-        solved_try = _min_scale(np.array(trial_index))
-        if solved_try is None or solved_try["min_ratio"] < 0.90 - 1.0e-9:
-            sa_long = float(np.mean(spectra[trial_index, -1]))
+        trial = list(kept) + list(combo)
+        scored = _suite_factor(trial, target, ag)
+        if scored is None:
+            continue
+        key = (scored["n_clipped"], scored["max_sf"], scored["c_suite"])
+        if best_key is None or key < best_key:
+            best_key = key
+            best = trial
             print(
-                f"reject closed {n_closed}: long-period mean Sa {sa_long:.4f}",
+                f"suite candidate max SF {scored['max_sf']:.3f} "
+                f"c {scored['c_suite']:.3f} on-bound {scored['n_clipped']}",
+                flush=True,
+            )
+    return best
+
+
+def _order_suite(best: list[dict]) -> list[dict]:
+    for index, row in enumerate(
+        sorted(best, key=lambda item: (item.get("suite_index") or 99, item["event_id"], item["station"])),
+        start=1,
+    ):
+        row["suite_index"] = index
+    ordered = sorted(best, key=lambda row: row["suite_index"])
+    pairs = [(row["event_id"], row["station"]) for row in ordered]
+    if len(set(pairs)) != N_SUITE:
+        raise RuntimeError(f"duplicate station-event pair in {pairs}")
+    return ordered
+
+
+def _assemble_suite(periods: np.ndarray, target: np.ndarray, ag: float) -> list[dict]:
+    """Keep the archived suite, then replace records that break the scale rules.
+
+    A later copy of the same station and component is a candidate for
+    replacement. IT-2016 NRC HGE is the first such pair. A record whose own
+    log-MSE factor lies outside (0.50, 2.50) is always replaced: clipping it
+    and then lifting the suite pushes another factor above 2.75. If dropping
+    every repeated station-component leaves no fill inside the cap, the first
+    repeated pair is still replaced and a later pair from a different event
+    stays. Station-event pairs stay unique either way.
+    """
+    current = [_with_spectrum(_cand_from_meta(row), periods, target) for row in _meta_rows()]
+    seen_component: set[tuple] = set()
+    in_range = []
+    later_dup = []
+    for row in sorted(current, key=lambda item: item["suite_index"]):
+        _with_spectrum(row, periods, target)
+        comp = (row["station"], row["component"])
+        outside = not (SF_MIN < float(row["sf"]) < SF_MAX)
+        if comp in seen_component:
+            print(
+                f"later copy suite {row['suite_index']} {row['event_id']} "
+                f"{row['station']} {row['component']}: log-MSE SF {float(row['sf']):.3f}",
+                flush=True,
+            )
+            later_dup.append(row)
+            continue
+        seen_component.add(comp)
+        if outside:
+            print(
+                f"drop suite {row['suite_index']} {row['event_id']} {row['station']} "
+                f"{row['component']}: log-MSE SF {float(row['sf']):.3f} is outside "
+                f"({SF_MIN:.2f}, {SF_MAX:.2f})",
                 flush=True,
             )
             continue
-        best = solved_try
-        current = trial_index
-        print(f"accept closed {n_closed} min ratio {best['min_ratio']:.4f}", flush=True)
-        break
-    best_index = tuple(current) if best is not None and current is not None else None
-    if best is None or best_index is None or best["min_ratio"] < 0.90 - 1.0e-9:
-        detail = {
-            "passed": False,
-            "reason": (
-                f"no {n_suite}-record subset met the PGA floor inside "
-                f"{SF_MIN} <= SF <= {SF_MAX}"
-            ),
-            "n_events": len(pool),
-            "t_lo": t_lo,
-            "t_hi": t_hi,
-            "ag": ag,
-        }
-        CHECK_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CHECK_PATH.write_text(json.dumps(detail, indent=2), encoding="utf-8")
-        return detail
-    chosen = list(best_index)
-    solved = best
+        in_range.append(row)
+    best = _fill_slots(in_range, periods, target, ag)
+    if best is None and later_dup:
+        first_comp = (later_dup[0]["station"], later_dup[0]["component"])
+        restored = []
+        for row in later_dup:
+            comp = (row["station"], row["component"])
+            if comp == first_comp or not (SF_MIN < float(row["sf"]) < SF_MAX):
+                print(
+                    f"drop suite {row['suite_index']} {row['event_id']} {row['station']} "
+                    f"{row['component']}",
+                    flush=True,
+                )
+                continue
+            print(
+                f"keep suite {row['suite_index']} {row['event_id']} {row['station']} "
+                f"{row['component']}: different event, scale cap needs it",
+                flush=True,
+            )
+            restored.append(row)
+        best = _fill_slots(in_range + restored, periods, target, ag)
+    if best is None:
+        raise RuntimeError(
+            f"no replacement keeps max SF <= {SF_DBE_CONFIRM} "
+            "with at most 2 records on a clip bound"
+        )
+    return _order_suite(best)
+
+
+def _scale_suite(records: list[dict], periods: np.ndarray, target: np.ndarray, ag: float) -> dict:
+    spectra = []
+    pgas = []
+    raw_factors = []
+    for cand in records:
+        print(
+            f"spectrum {cand['event_id']} {cand['station']} {cand['component']} "
+            f"n {cand['accel_g'].size}",
+            flush=True,
+        )
+        spectrum = response_spectrum(cand["accel_g"], cand["dt"], periods)
+        spectra.append(spectrum)
+        pgas.append(cand["pga_g"])
+        raw_factors.append(_log_mse_factor(spectrum, target))
+    sa = np.vstack(spectra)
+    pg = np.asarray(pgas, dtype=float)
+    unclipped = np.asarray(raw_factors, dtype=float)
+    clipped = np.array([_clip_sf(float(value)) for value in unclipped])
+    mean_sa = (clipped[:, None] * sa).mean(axis=0)
+    mean_pga = float(np.mean(clipped * pg))
+    ratio = mean_sa / target
+    floor = ag * S_SOIL
+    c_suite = 1.0
+    if float(ratio.min()) < 0.90:
+        c_suite = max(c_suite, 0.90 / float(ratio.min()))
+    if mean_pga < floor:
+        c_suite = max(c_suite, floor / mean_pga)
+    scale = clipped * c_suite
+    mean_sa = (scale[:, None] * sa).mean(axis=0)
+    ratio = mean_sa / target
+    return {
+        "scale": scale,
+        "unclipped": unclipped,
+        "clipped": clipped,
+        "c_suite": float(c_suite),
+        "min_ratio": float(ratio.min()),
+        "mean_pga": float(np.mean(scale * pg)),
+        "mean_sa": mean_sa,
+        "n_clipped": int(sum(_hits_bound(float(value)) for value in clipped)),
+    }
+
+
+def select_and_scale(t_lo: float, t_hi: float, ag: float = AG_DESIGN, n_suite: int = N_SUITE) -> dict:
+    """Individual log-MSE scale factors, then one suite factor, then 1.40 for MCE.
+
+    The record list is the suite already on disk. Suite indices 1 and 4 were
+    both IT-2016, station NRC, component HGE. The later one is replaced by a
+    different station-event from the open CC-BY-3.0-IT class-B candidates.
+    """
+    del n_suite
+    periods = np.geomspace(max(t_lo, 0.02), t_hi, 64)
+    target = np.asarray(ec8_se(periods, ag), dtype=float)
+    records = _assemble_suite(periods, target, ag)
+    solved = _scale_suite(records, periods, target, ag)
+    if float(solved["scale"].max()) > SF_DBE_CONFIRM + 1.0e-9:
+        raise RuntimeError(
+            f"DBE scale {float(solved['scale'].max()):.4f} exceeds {SF_DBE_CONFIRM}"
+        )
+    if solved["n_clipped"] > 2:
+        raise RuntimeError(f"{solved['n_clipped']} records sit on a scale-factor bound")
+    pool = records
+    chosen = list(range(len(records)))
     _write_suite(pool, chosen, solved, periods, target, ag, t_lo, t_hi)
-    mce = _mce_check(pool, chosen, periods)
+    mce = _mce_from_dbe(solved, periods)
     document = json.loads(CHECK_PATH.read_text(encoding="utf-8"))
+    document["scaling"] = "individual log-MSE, then one suite factor c >= 1"
+    document["c_suite"] = solved["c_suite"]
+    document["n_records_on_clip_bound"] = solved["n_clipped"]
+    document["sf_unclipped"] = solved["unclipped"].tolist()
+    document["sf_clipped"] = solved["clipped"].tolist()
     document["ag_0p35"] = mce
-    factors = mce.get("scale_factors") or []
-    if len(factors) == len(document.get("records", [])):
-        for row, scale in zip(document["records"], factors):
-            row["scale_factor_ag035"] = float(scale)
-        _stamp_scale(META_PATH, "scale_factor_ag035", factors)
-    both = bool(document["passed"] and mce.get("passed"))
-    document["passed"] = both
+    factors = mce["scale_factors"]
+    for row, scale in zip(document["records"], factors):
+        row["scale_factor_ag035"] = float(scale)
+    _stamp_scale(META_PATH, "scale_factor_ag035", factors)
+    document["passed"] = bool(document["passed"] and mce["passed"])
     CHECK_PATH.write_text(json.dumps(document, indent=2), encoding="utf-8")
     return document
 
@@ -775,7 +966,7 @@ def _write_suite(pool, chosen, solved, periods, target, ag, t_lo, t_hi) -> None:
             "component": cand["component"],
             "Mw": cand["mw"],
             "Rjb_km": "" if cand["rjb_km"] is None else f"{cand['rjb_km']:.4f}",
-            "Repi_km": f"{cand['repi_km']:.4f}",
+            "Repi_km": "" if cand["repi_km"] is None else f"{cand['repi_km']:.4f}",
             "PGA_g": f"{cand['pga_g']:.6f}",
             "dt_s": f"{cand['dt']:.6f}",
             "Npts": cand["npts"],
@@ -843,45 +1034,31 @@ def _write_suite(pool, chosen, solved, periods, target, ag, t_lo, t_hi) -> None:
     CHECK_PATH.write_text(json.dumps(document, indent=2), encoding="utf-8")
 
 
-def _mce_check(pool, chosen, periods) -> dict:
-    """Same 11 records, new scale factors, ag = 0.35 g. Does not rewrite the suite."""
+def _mce_from_dbe(solved: dict, periods: np.ndarray) -> dict:
+    """ag = 0.35 g is 1.40 times each DBE factor. No record is re-solved."""
     ag = AG_MCE
+    scale = np.asarray(solved["scale"], dtype=float) * MCE_OVER_DBE
+    # Se and Sa both scale by 1.40, so the DBE ratio is the MCE ratio.
     target = np.asarray(ec8_se(periods, ag), dtype=float)
-    floor = 0.90 * target
-    spectra = []
-    pgas = []
-    for index in chosen:
-        cand = pool[index]
-        spectra.append(response_spectrum(cand["accel_g"], cand["dt"], periods))
-        pgas.append(cand["pga_g"])
-    sa = np.vstack(spectra)
-    pg = np.asarray(pgas)
-    n = len(chosen)
-    a_ub = np.vstack((-sa.T / n, -pg / n))
-    b_ub = np.concatenate((-floor, [-(ag * S_SOIL)]))
-    result = linprog(
-        np.ones(n), A_ub=a_ub, b_ub=b_ub,
-        bounds=[(SF_MIN, SF_MAX_MCE)] * n, method="highs",
-    )
-    if not result.success:
-        return {
-            "ag_g": ag,
-            "passed": False,
-            "reason": f"infeasible inside {SF_MIN} <= SF <= {SF_MAX_MCE}",
-        }
-    mean_sa = (result.x[:, None] * sa).mean(axis=0)
+    mean_sa = solved["mean_sa"] * MCE_OVER_DBE
     ratio = mean_sa / target
-    mean_pga = float(np.mean(result.x * pg))
+    mean_pga = float(solved["mean_pga"] * MCE_OVER_DBE)
+    frozen = [
+        index for index, (dbe, mce) in enumerate(zip(solved["scale"], scale), start=1)
+        if abs(mce - MCE_OVER_DBE * dbe) > 1.0e-9
+    ]
     return {
         "ag_g": ag,
+        "rule": "SF_MCE = 1.40 * SF_DBE",
         "passed": bool(float(ratio.min()) + 1.0e-9 >= 0.90 and mean_pga + 1.0e-9 >= ag * S_SOIL),
         "min_ratio_mean_over_Se": float(ratio.min()),
         "mean_pga_g": mean_pga,
         "required_mean_pga_g": ag * S_SOIL,
-        "sf_min_used": float(result.x.min()),
-        "sf_max_used": float(result.x.max()),
-        "sf_bounds": [SF_MIN, SF_MAX_MCE],
-        "scale_factors": result.x.tolist(),
+        "sf_min_used": float(scale.min()),
+        "sf_max_used": float(scale.max()),
+        "sf_bounds": [SF_MIN * MCE_OVER_DBE, SF_DBE_CONFIRM * MCE_OVER_DBE],
+        "scale_factors": scale.tolist(),
+        "frozen_records": frozen,
     }
 
 

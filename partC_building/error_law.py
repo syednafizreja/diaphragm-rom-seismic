@@ -1,17 +1,17 @@
 """Closed-form diaphragm-error law against the 11-record median NLTHA errors.
 
-Two elastic predictions are scored on the same points. The reported law is the
-one with the higher one-to-one R^2. Both scores are kept.
-
 Appendage. The wall motion is prescribed. The diaphragm is a 5% oscillator at
 Td/Tw. A stiffness factor s changes that ratio by 1/sqrt(s). A rigid diaphragm
 is the ratio going to zero.
 
-Two-DOF. Uncoupled definitions Mw = 1, Kw = 1, Kd = alpha, Md = alpha (Td/Tw)^2,
-so both alpha and Td/Tw are matched when s = 1. A wrong diaphragm uses Kd = s * alpha
-and the same masses. The rigid case puts both masses on Kw. Modal SRSS uses the
-EN 1998-1 Type 1 soil-B spectrum. Because that spectrum scales with ag, the
-percent error does not.
+Two-DOF. Perimeter wall (u_w, K_w, m_w) coupled to mid-span (u_d, K_d, m_d).
+m_w = 1 and K_w = omega_w^2, with omega_w = 2 pi / Tw, so the uncoupled wall
+period is the archetype period. m_d = alpha (Td/Tw)^2 keeps the uncoupled
+diaphragm period. A wrong diaphragm uses K_d = s * alpha * K_w and the same
+masses. The rigid case puts both masses on K_w. Modal mid-span displacement
+is CQC at 5% damping on the 11-record mean spectrum. The code spectrum is
+scored as a second elastic predictor. An MCE point can also use a longer
+wall period Tw * sqrt(mu) when the reference run has yielded.
 """
 from __future__ import annotations
 
@@ -24,13 +24,18 @@ import numpy as np
 from scipy.linalg import eigh
 
 from partC_building.coupling_regime import WLOCK, XSTRUT
-from partC_building.ground_motions import ec8_se
+from partC_building.ground_motions import ec8_se, load_suite, response_spectrum
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 FIT = RESULTS / "error_law_fit.json"
 ZETA = 0.05
 G = 9.81
+EPS_Y = 500.0e3 / 200.0e6
+_SA_PERIODS = None
+_SA_SUITE = None
+_SA_CODE = None
+_TW_REF = None
 
 
 def _transmissibility(ratio: float, zeta: float = ZETA) -> float:
@@ -51,15 +56,44 @@ def appendage_error(rho: float, scale: float) -> float:
     return (trial - truth) / truth * 100.0
 
 
-def _srss(mw: float, md: float, kw: float, kd: float, ag: float) -> tuple[float, float]:
+def _rho_cqc(wi: float, wj: float, zeta: float = ZETA) -> float:
+    """Der Kiureghian cross-modal correlation. r = omega_i / omega_j."""
+    if wi <= 0.0 or wj <= 0.0:
+        return 0.0
+    ratio = wi / wj
+    num = 8.0 * zeta * zeta * (1.0 + ratio) * ratio ** 1.5
+    den = (1.0 - ratio * ratio) ** 2 + 4.0 * zeta * zeta * ratio * (1.0 + ratio) ** 2
+    return num / den
+
+
+def _load_spectra() -> None:
+    global _SA_PERIODS, _SA_SUITE, _SA_CODE, _TW_REF
+    if _SA_SUITE is not None:
+        return
+    periods = np.geomspace(0.02, 3.0, 240)
+    suite = load_suite()
+    spectra = [response_spectrum(row["accel_g"], float(row["dt"]), periods) for row in suite]
+    _SA_PERIODS = periods
+    _SA_SUITE = np.mean(np.vstack(spectra), axis=0)
+    _SA_CODE = np.asarray(ec8_se(periods, 0.25), dtype=float)
+    modal = _read_rows("archetype_modal.csv")
+    _TW_REF = float(np.median([float(row["Tw_s"]) for row in modal]))
+
+
+def _sa(period: float, kind: str) -> float:
+    _load_spectra()
+    grid = _SA_SUITE if kind == "suite" else _SA_CODE
+    log_t = np.log(_SA_PERIODS)
+    return float(np.interp(math.log(max(period, 1.0e-4)), log_t, grid))
+
+
+def _cqc_midspan(mw: float, md: float, kw: float, kd: float, kind: str) -> float:
     mass = np.diag([mw, md])
     stiff = np.array([[kw + kd, -kd], [-kd, kd]], dtype=float)
     vals, vecs = eigh(stiff, mass)
-    order = np.argsort(vals)
-    ud2 = 0.0
-    uw2 = 0.0
+    modes = []
     ones = np.array([1.0, 1.0])
-    for index in order:
+    for index in np.argsort(vals):
         lam = float(vals[index])
         if lam <= 0.0:
             continue
@@ -68,31 +102,58 @@ def _srss(mw: float, md: float, kw: float, kd: float, ag: float) -> tuple[float,
         gamma = float(phi @ mass @ ones) / modal_mass
         omega = math.sqrt(lam)
         period = 2.0 * math.pi / omega
-        sa = float(np.asarray(ec8_se(period, ag)).reshape(-1)[0]) * G
-        sd = sa / (omega * omega)
-        amp = gamma * sd
-        uw2 += (amp * float(phi[0])) ** 2
-        ud2 += (amp * float(phi[1])) ** 2
-    return math.sqrt(uw2), math.sqrt(ud2)
+        sd = (_sa(period, kind) * G) / (omega * omega)
+        modes.append((omega, gamma * float(phi[1]) * sd))
+    total = 0.0
+    for i, (wi, ui) in enumerate(modes):
+        for wj, uj in modes:
+            total += _rho_cqc(wi, wj) * ui * uj
+    return math.sqrt(max(total, 0.0))
 
 
-def two_dof_error(alpha: float, rho: float, scale: float, ag: float = 0.25) -> float:
-    """Percent error in mid-span spectral displacement. alpha and Td/Tw are uncoupled."""
-    if alpha <= 0.0 or rho <= 0.0:
-        return float("nan")
+def _midspan(alpha: float, rho: float, scale: float, tw: float, kind: str) -> float:
+    """Mid-span spectral displacement, metres. Masses keep Tw and Td."""
+    omega_w = 2.0 * math.pi / tw
+    kw = omega_w * omega_w
     md = alpha * rho * rho
-    truth_w, truth_d = _srss(1.0, md, 1.0, alpha, ag)
     if math.isinf(scale):
         total = 1.0 + md
-        omega = math.sqrt(1.0 / total)
+        omega = math.sqrt(kw / total)
         period = 2.0 * math.pi / omega
-        sa = float(np.asarray(ec8_se(period, ag)).reshape(-1)[0]) * G
-        trial_d = sa / (omega * omega)
-    else:
-        _w, trial_d = _srss(1.0, md, 1.0, alpha * scale, ag)
-    if truth_d == 0.0:
+        return (_sa(period, kind) * G) / (omega * omega)
+    return _cqc_midspan(1.0, md, kw, alpha * scale * kw, kind)
+
+
+def two_dof_error(
+    alpha: float,
+    rho: float,
+    scale: float,
+    ag: float = 0.25,
+    tw: float | None = None,
+    kind: str = "suite",
+    mu: float = 1.0,
+) -> float:
+    """Percent error in mid-span CQC displacement against the uncracked diaphragm.
+
+    ag does not change the percent error: both the suite-mean and the code
+    spectrum are fixed shapes, and a uniform scale cancels in the ratio.
+    mu > 1 lengthens the wall period and softens K_w, which is the MCE
+    secant adjustment. K_d is unchanged.
+    """
+    del ag
+    if alpha <= 0.0 or rho <= 0.0 or mu <= 0.0:
         return float("nan")
-    return (trial_d - truth_d) / truth_d * 100.0
+    _load_spectra()
+    if tw is None:
+        tw = _TW_REF
+    tw_eff = tw * math.sqrt(mu)
+    rho_eff = rho / math.sqrt(mu)
+    alpha_eff = alpha * mu
+    truth = _midspan(alpha_eff, rho_eff, 1.0, tw_eff, kind)
+    trial = _midspan(alpha_eff, rho_eff, scale, tw_eff, kind)
+    if truth == 0.0:
+        return float("nan")
+    return (trial - truth) / truth * 100.0
 
 
 def _r2(predicted: np.ndarray, observed: np.ndarray) -> dict:
@@ -188,10 +249,37 @@ def _alpha_thresholds(kind: str, rho_ref: float) -> dict:
     return out
 
 
+def _ductility_table() -> dict:
+    """Median peak steel strain over eps_y on the uncracked reference, by plan and ag."""
+    groups: dict[tuple, list[float]] = {}
+    for row in _read_rows("nltha_matrix_full.csv"):
+        if row["diaphragm_model"] != "s8r_uncracked":
+            continue
+        if str(row["converged"]).lower() != "true":
+            continue
+        samples = []
+        for name in ("peak_wall_steel_strain", "peak_col_steel_strain"):
+            text = row.get(name, "")
+            if text in ("", None):
+                continue
+            value = float(text)
+            if value == value:
+                samples.append(value)
+        if not samples:
+            continue
+        key = (row["archetype"], float(row["intensity_ag"]))
+        groups.setdefault(key, []).append(max(samples))
+    return {
+        key: max(1.0, float(np.median(values)) / EPS_Y)
+        for key, values in groups.items()
+    }
+
+
 def fit() -> dict:
     errors = _read_rows("nltha_rom_errors.csv")
     modal = _read_rows("archetype_modal.csv")
     by_arch = {row["archetype"]: row for row in modal}
+    ductility = _ductility_table()
     points = []
     for row in errors:
         if row["reference"] != "s8r_uncracked" or row["edp"] != "midspan_drift":
@@ -199,27 +287,36 @@ def fit() -> dict:
         arch = by_arch[row["archetype"]]
         alpha = float(arch["alpha"])
         rho = float(arch["Td_over_Tw"])
+        tw = float(arch["Tw_s"])
         observed = float(row["median_pct"])
+        intensity = float(row["intensity_ag"])
         scale = {
             "rigid": math.inf,
             "rom_xstrut": 1.0 + XSTRUT,
             "rom_wlock": 1.0 + WLOCK,
             "s8r_cracked": 0.5,
         }[row["diaphragm_model"]]
+        mu = ductility.get((row["archetype"], intensity), 1.0)
         points.append({
             "archetype": row["archetype"],
-            "intensity_ag": float(row["intensity_ag"]),
+            "intensity_ag": intensity,
             "diaphragm_model": row["diaphragm_model"],
             "alpha": alpha,
             "Td_over_Tw": rho,
+            "Tw_s": tw,
+            "mu": mu,
             "observed_median_pct": observed,
             "appendage_pct": appendage_error(rho, scale),
-            "two_dof_pct": two_dof_error(alpha, rho, scale),
+            "two_dof_pct": two_dof_error(alpha, rho, scale, tw=tw, kind="suite"),
+            "two_dof_code_pct": two_dof_error(alpha, rho, scale, tw=tw, kind="code"),
+            "two_dof_ductility_pct": two_dof_error(alpha, rho, scale, tw=tw, kind="suite", mu=mu),
         })
     observed = np.array([row["observed_median_pct"] for row in points], dtype=float)
     scores = {
         "appendage": _r2(np.array([row["appendage_pct"] for row in points]), observed),
         "two_dof": _r2(np.array([row["two_dof_pct"] for row in points]), observed),
+        "two_dof_code": _r2(np.array([row["two_dof_code_pct"] for row in points]), observed),
+        "two_dof_ductility": _r2(np.array([row["two_dof_ductility_pct"] for row in points]), observed),
     }
     chosen = max(scores, key=lambda name: scores[name]["r2"])
     alphas = sorted({row["alpha"] for row in points})
@@ -280,9 +377,16 @@ def fit() -> dict:
             "rom_wlock": 1.0 + WLOCK,
         },
         "zeta": ZETA,
-        "spectrum": "EN 1998-1 Type 1 soil B, used by the two-DOF SRSS prediction",
-        "analytical_thresholds_vs_Td_over_Tw": _thresholds(chosen, alpha_ref),
-        "analytical_thresholds_vs_alpha": _alpha_thresholds(chosen, rho_ref),
+        "combination": "CQC, Der Kiureghian rho_12, zeta 0.05",
+        "spectrum": (
+            "11-record suite-mean Sa for two_dof and two_dof_ductility; "
+            "EN 1998-1 Type 1 soil B for two_dof_code. "
+            "Periods are the coupled 2DOF eigenvalues at the archetype Tw."
+        ),
+        "Tw_ref_s": float(np.median([float(row["Tw_s"]) for row in modal])),
+        "eps_y": EPS_Y,
+        "analytical_thresholds_vs_Td_over_Tw": _thresholds("two_dof", alpha_ref),
+        "analytical_thresholds_vs_alpha": _alpha_thresholds("two_dof", rho_ref),
         "empirical_thresholds": empirical,
         "points": points,
     }

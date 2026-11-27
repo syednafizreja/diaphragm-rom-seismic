@@ -1,16 +1,16 @@
 {
-  "workers": 12,
+  "workers": 6,
   "benchmark": {
     "archetype": "dual_L4_6s",
     "model": "s8r_uncracked",
-    "gm_id": 2,
-    "npts": 7990,
+    "gm_id": 11,
+    "npts": 7009,
     "dt_s": 0.005,
-    "elapsed_s": 93.44420909998007,
-    "n_steps": 3995,
-    "seconds_per_step": 0.0233902901376671,
+    "elapsed_s": 34.05572349997237,
+    "n_steps": 1752,
+    "seconds_per_step": 0.01943819834473309,
     "converged": true,
-    "max_unbalance_disp": 9.998620594114353e-07
+    "max_unbalance_disp": 9.78421052968804e-07
   },
   "weight_vs_dual_L4_6s": {
     "bare_3s": 0.15384615384615385,
@@ -21,9 +21,9 @@
     "dual_L4_3s": 0.5,
     "dual_L4_6s": 1.0
   },
-  "estimated_dbe_s": 2542.267394710657,
-  "estimated_mce_full_s": 2542.267394710657,
-  "estimated_mce_bounding_s": 1352.2698908035409,
+  "estimated_dbe_s": 1884.5246072533848,
+  "estimated_mce_full_s": 1884.5246072533848,
+  "estimated_mce_bounding_s": 1002.406705985843,
   "mce_limit_s": 900.0,
   "mce_scope": "bounding_4",
   "mce_archetypes": [
@@ -32,11 +32,11 @@
     "dual_L4_3s",
     "dual_L4_6s"
   ],
-  "reason": "estimated full MCE wall time exceeds 15 min; ag = 0.35 g is limited to the four bounding archetypes",
+  "reason": "ag = 0.35 g is the four bounding archetypes (bare_3s, dual_L2_3s, dual_L4_3s, dual_L4_6s); estimated full MCE wall time is 1885 s",
   "resume_workers": 6,
-  "run_timeout_s": 120.0,
+  "run_timeout_s": 180.0,
   "n_runs": 605,
-  "n_converged": 444,
-  "min_core_strain": -6.01462398699617,
-  "max_core_strain": -2.1935541825876594e-05
+  "n_converged": 577,
+  "min_core_strain": -0.049971619,
+  "max_core_strain": -9.4392293e-05
 }

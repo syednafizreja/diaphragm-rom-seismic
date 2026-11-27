@@ -358,7 +358,11 @@ def fig7(document: dict) -> None:
     chosen = document["chosen_law"]
     points = document["points"]
     fig, axes = plt.subplots(1, 2, figsize=(7.6, 4.0))
-    key = "appendage_pct" if chosen == "appendage" else "two_dof_pct"
+    key = {
+        "appendage": "appendage_pct",
+        "two_dof_code": "two_dof_code_pct",
+        "two_dof_ductility": "two_dof_ductility_pct",
+    }.get(chosen, "two_dof_pct")
     for model in ("rigid", "s8r_cracked", "rom_xstrut", "rom_wlock"):
         subset = [row for row in points if row["diaphragm_model"] == model and abs(row["intensity_ag"] - 0.25) < 1.0e-9]
         subset.sort(key=lambda row: row["Td_over_Tw"])

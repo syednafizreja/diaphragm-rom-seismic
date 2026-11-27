@@ -28,7 +28,7 @@ COVERAGE = RESULTS / "nltha_coverage.json"
 MODAL = RESULTS / "archetype_modal.csv"
 PERIODS = RESULTS / "nltha_t1.csv"
 FAILURES = RESULTS / "nltha_failures.txt"
-TIMEOUT_S = 120.0
+TIMEOUT_S = 180.0
 MAX_WORKERS = 6
 
 MODELS = ("rigid", "s8r_uncracked", "s8r_cracked", "rom_xstrut", "rom_wlock")
@@ -45,6 +45,8 @@ EDPS = (
     "residual_midspan_drift",
     "peak_wall_core_strain",
     "peak_col_core_strain",
+    "peak_wall_steel_strain",
+    "peak_col_steel_strain",
 )
 FIELDS = (
     "archetype",
@@ -133,6 +135,8 @@ def _task(spec: dict) -> dict:
         row["residual_midspan_drift"] = out.get("residual_midspan_drift", "")
         row["peak_wall_core_strain"] = out.get("peak_wall_core_strain", "")
         row["peak_col_core_strain"] = out.get("peak_col_core_strain", "")
+        row["peak_wall_steel_strain"] = out.get("peak_wall_steel_strain", "")
+        row["peak_col_steel_strain"] = out.get("peak_col_steel_strain", "")
         t_modes = out.get("T_s") or []
         if t_modes:
             row["T1_s"] = t_modes[0]
@@ -242,15 +246,16 @@ def _benchmark(suite: list[dict]) -> dict:
 
 
 def _plan(suite, arches, modal, bench: dict, workers: int) -> dict:
-    steps = sum((len(row["accel_g"]) - 1) * float(row["dt"]) / 0.01 for row in suite)
+    steps = sum((len(row["accel_g"]) - 1) * float(row["dt"]) / 0.02 for row in suite)
     rate = bench["seconds_per_step"]
     weights = {arch.name: _archetype_weight(arch) for arch in arches}
     def seconds(names: list[str]) -> float:
         return rate * steps * len(MODELS) * sum(weights[name] for name in names) / workers
     full_mce = seconds([arch.name for arch in arches])
     bounding = [name for name in BOUNDING]
-    use_full = full_mce <= MCE_LIMIT_S
-    mce_names = [arch.name for arch in arches] if use_full else bounding
+    # The published matrix is the 220-run bounding MCE, not every archetype.
+    use_full = False
+    mce_names = bounding
     return {
         "workers": workers,
         "benchmark": bench,
@@ -262,9 +267,9 @@ def _plan(suite, arches, modal, bench: dict, workers: int) -> dict:
         "mce_scope": "all_7" if use_full else "bounding_4",
         "mce_archetypes": mce_names,
         "reason": (
-            "estimated full MCE wall time is within 15 min"
-            if use_full else
-            "estimated full MCE wall time exceeds 15 min; ag = 0.35 g is limited to the four bounding archetypes"
+            "ag = 0.35 g is the four bounding archetypes "
+            "(bare_3s, dual_L2_3s, dual_L4_3s, dual_L4_6s); "
+            f"estimated full MCE wall time is {full_mce:.0f} s"
         ),
     }
 
@@ -505,7 +510,7 @@ def _collect(slot: dict, timed_out: bool) -> dict:
             proc.join(5)
         parent.close()
         row = _blank(slot["spec"])
-        row["convergence_test"] = "timeout 120s"
+        row["convergence_test"] = f"timeout {TIMEOUT_S:.0f}s"
         return row
     row = None
     try:
