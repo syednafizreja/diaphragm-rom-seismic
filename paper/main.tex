@@ -1,0 +1,395 @@
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{amsmath,amssymb,booktabs,longtable,graphicx,siunitx,xurl}
+\usepackage{lineno}
+\usepackage{hyperref}
+
+\sisetup{
+  detect-all,
+  group-minimum-digits=6,
+  range-phrase={ to }
+}
+\DeclareSIUnit{\gacc}{\text{g}}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black,
+  breaklinks=true,
+  pdftitle={When Do Reduced-Order Diaphragm Stiffness Errors Matter in Nonlinear Seismic Analysis?},
+  pdfauthor={Syed Nafiz Reja Hasib}
+}
+
+\journal{Engineering Structures}
+\date{}
+
+\makeatletter
+\def\ps@pprintTitle{%
+  \let\@oddhead\@empty
+  \let\@evenhead\@empty
+  \def\@oddfoot{\footnotesize\itshape
+    Preprint submitted to Engineering Structures\hfill}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{When Do Reduced-Order Diaphragm Stiffness Errors Matter in Nonlinear Seismic Analysis? Continuum-to-Frame Verification Across Coupled RC Wall-Frame Buildings}
+
+\author[inst1]{Syed Nafiz Reja Hasib\corref{cor1}\fnref{fn1}}
+\ead{syednafiz2811@gmail.com}
+\cortext[cor1]{Corresponding author.}
+\fntext[fn1]{ORCID: 0009-0002-7162-7890.}
+\affiliation[inst1]{organization={Independent Researcher}}
+
+\begin{abstract}
+Rigid diaphragms remain routine for reinforced concrete wall-frame buildings with thin-shell or ribbed floors. A CalculiX 2.23 S8R audit of one bay is set against a Timoshenko beam, an X-strut truss and a boundary-locked shell. The resulting factors scale seven OpenSeesPy fibre buildings: one bare moment frame and six dual wall-frame plans, at $L/B = 2$, 3 and 4 and at three and six storeys. Eleven ESM 3.0 records on Eurocode 8 site class B are scaled to the Type 1 soil-B spectrum at \qty{0.25}{\gacc}, and four archetypes are repeated at \qty{0.35}{\gacc}. Of 605 runs, 577 converge. The locked shell is 51.75\% softer than the continuum bay. At \qty{0.25}{\gacc} a rigid diaphragm underpredicts the dual-plan median mid-span drift by 17\% to 57\%. The lock, as the factor 0.4825, overpredicts that drift by 9\% to 37\%. The X-strut factor stiffens the floor by 12.74\% and stays between $-1.7\%$ and $-5.6\%$. After wall yield, on the longest three-storey plan at \qty{0.35}{\gacc} the cracked median is $+27.6\%$ on eight records and the lock median is $+12.4\%$ on seven. On the six shared records the medians are $+16.8\%$ and $+17.1\%$. A ductility-adjusted two-degree-of-freedom CQC fit of 44 medians has $R^{2} = 0.684$ and a root-mean-square error of 12.87 percentage points. Its elastic form crosses a $-10\%$ rigid error at $T_d/T_w = 0.32$. A rigid diaphragm is tenable on the short-period side of that line. Longer dual plans need the cracked continuum stiffness.
+\end{abstract}
+
+\begin{keyword}
+Diaphragm flexibility \sep Reduced-order modeling \sep Reinforced concrete shear walls \sep Nonlinear time-history analysis \sep Eurocode 8 \sep Continuum-to-frame coupling
+\end{keyword}
+
+\end{frontmatter}
+\linenumbers
+
+\section{Introduction}
+\label{sec:intro}
+
+A seismic model of a reinforced concrete building usually ties the floors with a rigid diaphragm. The constraint is cheap, it removes the in-plane floor modes, and it is allowed by EN 1998-1:2004 when the in-plane flexibility of the floor may be neglected relative to the lateral system \cite{EN1998-1}. The same clause family is also read, in the copy used for this project, as permitting a cracked-concrete stiffness equal to half the uncracked value. The author should confirm clauses 4.3.1(4) and 4.3.1(7) against the licensed text. Where the rigid constraint is dropped, practice replaces the floor by a beam or a truss. A Timoshenko deep beam carries flexure and shear. An X-strut truss matches a panel stiffness and is then copied across the plan. A third shortcut locks a boundary displacement so that a shell mesh can be condensed to one spring. All three are reduced-order models. They are fast enough for a design suite. They are not the floor.
+
+The consequence of a flexible diaphragm has been measured for perimeter lateral systems. Fleischman and Farrow showed that diaphragm flexibility redistributes storey forces in perimeter-frame buildings and can move the peak demand away from the frames that a rigid-floor model would load \cite{FleischmanFarrow2001}. A second study of highly flexible diaphragms reported large drifts in the diaphragm span and a change in the member hierarchy once the floor period approached the structural period \cite{Fleischman2002}. Floor accelerations grow for the same reason. Rodriguez, Restrepo and Carr traced horizontal floor accelerations to the in-plane flexibility of the diaphragm and to the filtering imposed by the primary structure \cite{Rodriguez2002}. Sadashiva, MacRae, Deam and Spooner quantified the drift and force errors of flexible-diaphragm buildings over a parametric stiffness range and gave error trends against the period ratio \cite{Sadashiva2012}. Tena-Colunga and Abrams had already set out the kinematic difference between a rigid floor and a floor that bends in its own plane \cite{TenaColunga1996}. For reinforced concrete, Kunnath, Panahshahi and Reinhorn analysed buildings with inelastic floor diaphragms and found that diaphragm yielding changes the force path into the frames \cite{Kunnath1991}. A 1:6 scale test of a reinforced concrete structure with flexible floors showed the same coupling between floor distortion and frame drift \cite{Panahshahi1991}.
+
+Those studies either prescribe the diaphragm stiffness or measure one floor. They do not close the loop that a designer now has to close. The floor may be a thin shell, a ribbed plate or a grillage, the reduced model is a beam or a truss fitted to that floor, and the vertical system yields. An error that is 10\% on a linear bay can be negligible, or it can be half the mid-span drift, once the wall period and the diaphragm period cross. The missing step is a continuum stiffness, a signed factor taken from that continuum, and the same factor inside a nonlinear time-history analysis of the coupled building.
+
+Thin and shaped floors make the step harder to skip. Shape optimisation has cut the embodied energy of reinforced concrete floors well below a solid slab \cite{Ismail2021}. Optimised grillages have been reported at about 40\% to 50\% less concrete and steel than flat slabs \cite{Whiteley2023}. A segmented shell floor has been built as a low-carbon prototype \cite{Oval2023}, and the HiLo floors at ETH Zurich use a funicular concrete shell with about half the concrete of a conventional flat slab on that span \cite{Ranaudo2021}. Rib layout can be optimised for weight on its own \cite{Amir2024}. A cost analysis of the same family of floors treats repetition and formwork and does not supply an in-plane seismic stiffness \cite{Wehner2025}. Form-finding studies that do admit a horizontal load treat it as a body force on the shell, not as a diaphragm spanning between walls \cite{Chiang2022}. Thin-shell foundations reduce embodied carbon in the substructure, and the lateral system is outside that model \cite{Feickert2023}. A gridshell roof study that does include seismic loading places a rigid diaphragm on the floors of the supporting frame \cite{Terazawa2023}. Equivalent-plate replacements exist for masonry vaults \cite{Marseglia2014}. None of these floors arrives with a checked error bar on $T_d/T_w$.
+
+A period ratio organises the older diaphragm studies more cleanly than a single spring stiffness. When $T_d$ is a small fraction of $T_w$, the floor translates with the walls and a rigid constraint removes a mode that carried little drift. When $T_d$ approaches $T_w$, the span between the walls is its own oscillator and the mid-span drift leaves the wall drift. Sadashiva and co-workers varied that ratio and reported the drift error \cite{Sadashiva2012}. The stiffness was still an input, and the vertical elements stayed in the model class those authors chose, which was not a fibre wall that yields and then lengthens its period. Fleischman and Farrow carried a perimeter system through dynamics \cite{FleischmanFarrow2001,Fleischman2002}. The diaphragm spring remained a chosen value. Kunnath, Panahshahi and Reinhorn let the floor yield \cite{Kunnath1991}. The yield law was not the error left by a shell analysis of a vaulted bay. The open question is the product of those three omissions: a signed continuum-to-reduced-order factor, inside a wall-frame model that can form hinges, read on more than one plan aspect and more than one height.
+
+Design calculations keep the rigid constraint because the alternative is a mesh. The fishbone used here replaces the floor by a chain of beam elements. A shell of the same plan is a much larger model, and a suite of eleven nonlinear records is already long at the chain level. Offices therefore ask the chain, or a constraint, to stand in for the shell. That request is reasonable only after the chain has been checked against the shell, and only on the plans where the check can change a drift. Both conditions are tested below. Eurocode 8 makes the test stricter than a single artificial accelerogram would. A spectrum-compatible suite loads the whole matching band, so a diaphragm period that sits on the plateau of the spectrum is not hidden in a spectral hole. Record-to-record scatter and modelling error can be separated, which is why every median below is reported with the number of records on which both runs converged.
+
+Simplified reinforced concrete models are already standard for walls and frames. Multifibre beam elements and macro-elements reduce a wall to a line without abandoning section equilibrium \cite{Kotronis2010}. OpenSees is the usual vehicle \cite{McKenna2011,McKenna2010,Zhu2018}. The floor, in the same model, is still often a constraint. CalculiX can audit the floor as a shell \cite{Dhondt2004}, but that audit is rarely the stiffness that the fibre building then uses. The two calculations stay in different papers.
+
+This paper joins them on one set of reinforced concrete archetypes. The work makes three contributions.
+\begin{enumerate}
+\item A unit-bay continuum audit in CalculiX 2.23, with S8R shells, states the in-plane error of a Timoshenko beam, an X-strut truss and a boundary-locked shell, and it records the stiffness factor that is actually inserted into the building. The X-strut deflection error and the applied multiplier do not share a sign. Section~\ref{sec:continuum} states both.
+\item Seven fibre buildings, one bare moment frame and six dual wall-frame plans, are analysed with OpenSeesPy under 11 Eurocode 8 site-class B records at \qty{0.25}{\gacc} and, for four plans, at \qty{0.35}{\gacc}. The matrix has 605 runs. The paper reports the 577 that converge, the 28 that do not, and the paired mid-span drift error of each reduced model against the uncracked S8R diaphragm on the same record.
+\item A two-degree-of-freedom complete-quadratic-combination (CQC) estimate, with a secant adjustment tied to the steel strain in the uncracked reference, is fitted to the 44 median drift errors. The design lines in $T_d/T_w$ and $\alpha$ are the crossings of the elastic form of that estimate. They are not roots of the ductility-adjusted curve. The distinction is kept because the elastic line is the stricter screen.
+\end{enumerate}
+
+Section~\ref{sec:methods} defines the audit, the buildings, the records and the acceptance checks. Section~\ref{sec:results} reads the drift errors, the shielding that follows wall yield, and the error law. Section~\ref{sec:discussion} turns the elastic crossings into a modelling rule and lists the limits of the matrix.
+
+\section{Coupled continuum-to-frame methodology}
+\label{sec:methods}
+
+\subsection{Continuum S8R diaphragm audit}
+\label{sec:continuum}
+
+The floor stiffness used below is not a free parameter. It is taken from a linear in-plane audit of one bay and then scaled to the building plan. The continuum bay is an eight-node S8R shell in CalculiX 2.23 \cite{Dhondt2004}. The reduced models on the same bay are a Timoshenko deep beam, an X-strut truss at two panel sizes, and a shell in which the transverse boundary displacement $w$ is locked. Ribbed and vaulted layouts (a smooth rise, a cross, diagonals, and stress-line ribs, at rises of \qty{0.30}{m} and \qty{0.60}{m}) are part of the same audit. The building itself uses the smooth rise of \qty{0.60}{m}. Equal volume against the reference plate gives a shell thickness of \qty{0.0549}{m} and a surface-to-plan ratio of 1.093. Table~\ref{tab:rom-audit} keeps the five rows that set the building factors. Figure~\ref{fig:rom} plots the X-strut and locked-boundary errors against a 5\% band.
+
+The Timoshenko stiffness is the closed-form spring
+\begin{equation}
+\label{eq:kd}
+K_d = \frac{L}{\delta_b + \delta_s},
+\qquad
+\delta_b = \frac{5 L^{4}}{384\, E_t B^{3}/12},
+\qquad
+\delta_s = \frac{L^{2}}{8 k G_t B},
+\end{equation}
+with shear coefficient $k = 5/6$. Here $L$ is the diaphragm span, $B$ is the plan depth, and $E_t$ and $G_t$ are the smeared membrane rigidities of the shell, in force per length. Equation~\eqref{eq:kd} is the stiffness that converts a unit line load into the mid-span deflection of a simply supported deep beam. On the flat shell the Timoshenko deflection is $-0.20\%$ from the S8R deflection (Table~\ref{tab:rom-audit}). That row is the reference for the truss.
+
+The X-strut is calibrated on one panel to those rigidities and then checked on the deep beam, which is outside the calibration. At a panel of \qty{1.00}{m} the truss deflects 9.83\% more than the shell. At a panel of \qty{0.50}{m} it deflects 12.74\% more. Both errors are $(d_{\mathrm{ROM}} - d_{\mathrm{S8R}})/d_{\mathrm{S8R}}$. The truss is softer than the shell. The building does not insert that softer truss. It multiplies $E_t$, $G_t$ and $K_d$ by $1 + 0.1274 = 1.1274$. The dynamic model is therefore 12.74\% stiffer than the uncracked S8R diaphragm, which is the opposite of the extra deflection in the audit row. The sign is stated here because the nonlinear drift errors later have the sign of the factor that was applied, not the sign of the truss deflection. The \qty{0.50}{m} panel supplies the factor used in every X-strut building run.
+
+The locked-boundary row is a different quotient. On the rise of \qty{0.60}{m} the continuum deflection is \qty{0.00841}{mm} and the locked mesh deflects \qty{0.01743}{mm}. The printed error is $-51.75\%$, and the building reads it as a stiffness ratio: the locked model is softer, and the factor is $1 - 0.5175 = 0.4825$. A flat locked mesh is only $-2.93\%$ and would have passed a 5\% gate. The rise is what breaks the lock. The cracked diaphragm, used as its own model rather than as a reduced-order error, is the code half, $0.50 K_d$. The author should confirm that this half is clause 4.3.1(7) of EN 1998-1:2004 \cite{EN1998-1}.
+
+Rung 2 of the audit, the flat deep beams at span-to-depth ratios 2, 3, 4, 6 and 8, stays inside 5\%. Rung 4, the ribbed and vaulted deep beams on the recorded meshes, does not. Of the 11 layout rows, nine lie outside 5\%. The two that pass are the flat beam ($-2.93\%$) and the cross at a rise of \qty{0.30}{m} ($+1.29\%$). The smooth rise of \qty{0.60}{m} is $+15.80\%$ on one mesh and $+15.33\%$ on the finer mesh. The cross at that rise is $+31.53\%$. The smooth rise of \qty{0.30}{m} is $-11.99\%$. The diagonals are $+12.49\%$ and $-9.38\%$. The stress-line ribs are $+11.30\%$, $+8.58\%$ and $-13.72\%$. The building does not sweep these layouts. It takes the smooth rise of \qty{0.60}{m} as the uncracked continuum and then applies the four finite factors $1$, $0.50$, $1.1274$ and $0.4825$. The rigid case is a kinematic constraint, not a large finite $K_d$.
+
+\subsection{Wall-frame archetypes}
+\label{sec:archetypes}
+
+Seven buildings share one bay, one storey height and one set of sections (Table~\ref{tab:archetypes}, Fig.~\ref{fig:archetypes}). The bay is \qty{6.0}{m}. The plan depth is \qty{18.0}{m}, so three bays span the short direction. The storey height is \qty{3.3}{m}. Columns are \qty{0.45}{m} by \qty{0.45}{m}. Beams are \qty{0.30}{m} by \qty{0.50}{m}. Walls are \qty{6.0}{m} long and \qty{0.30}{m} thick, and the two walls at one short end are one fibre section of twice the area. The bare frame, \texttt{bare\_3s}, is three by three bays with no walls. The six dual plans put walls at both short ends and moment frames on the interior lines. Plan aspect ratios $L/B = 2$, $3$ and $4$ give lengths of \qty{36}{m}, \qty{54}{m} and \qty{72}{m}. Each aspect ratio is built at three storeys and at six.
+
+The model is a fishbone in one vertical plane. OpenSees is called with three dimensions and six degrees of freedom so that a diaphragm node can carry the in-plane chain, and the excitation is a single horizontal component \cite{McKenna2011,Zhu2018}. Vertical members use a P-Delta geometric transformation. A second, linear transformation exists for the elements that do not need it. Beam action is a rotational spring at each frame line,
+\begin{equation}
+\label{eq:krot}
+k_{\mathrm{rot}} = \frac{12\, n_{\mathrm{beams}}\, (0.5 E_c I_b)}{L_{\mathrm{bay}}},
+\end{equation}
+with $n_{\mathrm{beams}} = 3$ across the plan depth. The factor $0.5$ on $E_c I_b$ is the cracked beam stiffness used throughout. The author should confirm that half. Wall shear is a fibre-section aggregator equal to $0.5$ of $G A_v$. The author should confirm that the cracked-member half is being applied to shear while flexure cracks through the concrete fibres.
+
+Concrete is C30/37 in name and \qty{30}{MPa} in the analysis. The model sets both the characteristic strength and the mean strength to \qty{30}{MPa}. It does not add the \qty{8}{MPa} that a mean cylinder strength would usually carry. The author should confirm that choice. The mean tensile strength used for the section notes is \qty{2.9}{MPa}. The modulus is $E_c = \qty{33}{GPa}$ and $E_s = \qty{200}{GPa}$. Reinforcement yield is \qty{500}{MPa}. Cover is \qty{40}{mm}. Columns have eight bars of \qty{20}{mm}. Each wall boundary zone is \qty{0.60}{m} long with twelve bars of \qty{20}{mm}. Hoops are four legs at \qty{100}{mm}.
+
+Cover concrete is \texttt{Concrete01} with peak stress \qty{-30}{MPa} at strain $-0.002$, and residual stress \qty{-6}{MPa} at strain $-0.005$. The confined core follows Mander, Priestley and Park \cite{Mander1988}: the peak is the confined strength from that model, the residual is $0.20$ of the confined peak, and the ultimate strain is
+\begin{equation}
+\label{eq:epscu}
+\varepsilon_{cu} = 0.004 + 1.4\, \rho_s \left(\frac{f_{yh}}{f_{cc}}\right) \varepsilon_{sm},
+\end{equation}
+with the transverse-steel strain at peak set to $\varepsilon_{sm} = 0.10$ because the coupon is not in the file. That $0.10$ is not the strain fence of Section~\ref{sec:verify}. Steel is \texttt{Steel02}, the Giuffr\'e--Menegotto--Pinto law with isotropic hardening in the form of Filippou, Popov and Bertero \cite{Menegotto1973,Filippou1983}, with $b = 0.01$, $R_0 = 18$, $c_{R1} = 0.925$ and $c_{R2} = 0.15$. A parallel elastic material of $10^{-4} E_c$ keeps a tangent after the concrete unloads through the origin. Both concrete and steel are wrapped in a \texttt{MinMax} material at strain $\pm 0.05$.
+
+The fibre hinge is a displacement-based beam-column element of length $L_p$, with three Gauss--Legendre points. The clear span is two elastic elements on the origin tangent of the same fibres. This is not the force-based hinge integration of Scott and Fenves, and it is not the force-based fibre element of Spacone, Filippou and Taucer \cite{ScottFenves2006,Spacone1996}. The section is a fibre discretisation. The element is \texttt{dispBeamColumn}. The hinge length is expression (A.9) of EN 1998-3:2005,
+\begin{equation}
+\label{eq:lp}
+L_p = \frac{L_V}{30} + 0.2\, h + 0.11\, d_b \frac{f_y}{\sqrt{f_c}},
+\end{equation}
+with $f_y$ and $f_c$ in MPa and $d_b$ in metres \cite{EN1998-3}. The author should confirm (A.9) against the licensed PDF. The displacement-based hinge lengths reviewed by Priestley, Calvi and Kowalsky are a different family, and they are not the lengths used here \cite{Priestley2007}. For a column, $L_V$ is half the storey, $h = \qty{0.45}{m}$ and $d_b = \qty{20}{mm}$, which gives $L_p = \qty{0.3458}{m}$ at both building heights. For a wall, $h$ is the wall length \qty{6.0}{m} and $L_V$ is two-thirds of the wall height. The three-storey wall hinge is \qty{1.6208}{m}. The six-storey wall hinge is \qty{1.8408}{m}. The bare frame stores the three-storey wall value and does not use it. Upper wall storeys have no fibre hinge. The plastic hinge sits at the wall base and at each column end.
+
+Seismic mass is the slab plus one storey of the members. The slab weight uses \qty{25}{kN/m^3}, the rise-\qty{0.60}{m} thickness and the surface ratio above. Superimposed dead load is \qty{1.5}{kN/m^2}. Live load is \qty{2.0}{kN/m^2} with $\psi_E = 0.3$. The diaphragm in the building is a Timoshenko chain whose mesh stiffness is scaled onto the target $K_d$. A rigid diaphragm replaces that chain by \texttt{equalDOF}. Five diaphragm models are analysed: rigid, uncracked S8R (factor 1), cracked S8R (factor 0.50), X-strut (factor 1.1274) and w-lock (factor 0.4825).
+
+Two periods and one ratio locate each plan in the later plots. $T_w$ is the fundamental period of an elastic cantilever of the lateral system with the whole floor mass on a rigid diaphragm. The bare frame includes the beam springs of Eq.~\eqref{eq:krot} in that eigenvalue. $T_d$ is the in-plane period of one floor with the end supports fixed. The stiffness ratio is $\alpha = K_d / K_w$ on the uncracked Timoshenko spring. For a dual plan, $K_w$ is the fixed-base stiffness of the wall group, two ends with two walls each, flexure plus the cracked shear area. For the bare frame, $K_w$ is the column-only cantilever stiffness. Beam springs are omitted from that particular $K_w$, so $\alpha = 267$ overstates the stiffness ratio of the fishbone. The period $T_w = \qty{0.470}{s}$ does include the springs. The drift errors, not the value 267, are the evidence that the bare frame sits with a rigid floor. On the dual plans $\alpha$ runs from 0.043 to 1.53 and $T_d/T_w$ from 0.32 to 1.86 (Table~\ref{tab:archetypes}). Several three-storey dual plans have $T_d > T_w$.
+
+Rayleigh damping is 5\% of the mass and of the last committed stiffness at the first and third periods,
+\begin{equation}
+\label{eq:rayleigh}
+a_m = \zeta \frac{2 \omega_1 \omega_3}{\omega_1 + \omega_3},
+\qquad
+b_k = \zeta \frac{2}{\omega_1 + \omega_3},
+\end{equation}
+with $\zeta = 0.05$. The OpenSees call is \texttt{rayleigh}$(a_m, 0, 0, b_k)$. Current stiffness is not used.
+
+\subsection{Ground motions}
+\label{sec:ground}
+
+The suite is eleven records from Engineering Strong-Motion database version 3.0 \cite{Luzi2016,Mascandola2026}. Each waveform is Eurocode 8 site class B with a measured $V_{s30}$ between \qty{403}{m/s} and \qty{696}{m/s}. The provider header on the files used here is CC-BY 3.0 IT. Natural peak ground accelerations run from \qty{0.202}{\gacc} to \qty{0.532}{\gacc}. Station NOR, component HGE, appears twice, on two different events ($M_w$ 6.0 and $M_w$ 5.9). The eleven rows are eleven event-station pairs (Table~\ref{tab:ground-motions}).
+
+The target spectrum is EN 1998-1:2004 Type 1, ground type B, with $S = 1.2$, $T_B = \qty{0.15}{s}$, $T_C = \qty{0.50}{s}$ and $T_D = \qty{2.0}{s}$ \cite{EN1998-1}. The author should confirm Table 3.2. Each record receives its own scale factor. The factor minimises the mean squared error of the logarithm of the 5\% spectral acceleration against the target, on the band from $0.2$ times the shortest first period to $2.0$ times the longest first period of the seven archetypes with the uncracked S8R diaphragm. The stored band is \qty{0.0353}{s} to \qty{1.205}{s}. No factor sits on the clip $[0.50, 2.50]$. The eleven design-level factors run from 0.811454 to 2.245325. One further factor, 1.195660, multiplies the whole suite so that the mean spectrum stays at or above $0.90$ times the target. The stored minimum of that ratio is 0.9000. The mean scaled peak ground acceleration in the same check is \qty{0.473}{\gacc}, against a required mean of \qty{0.30}{\gacc}. The author should confirm clause 3.2.3.1.2, which is the clause named in the check file. Spectral ordinates are computed by linear interpolation of acceleration between samples, in the manner of Nigam and Jennings \cite{Nigam1969}.
+
+The maximum considered intensity is \qty{0.35}{\gacc}, which is $1.40$ times \qty{0.25}{\gacc}. Every \qty{0.35}{\gacc} factor is exactly $1.40$ times the \qty{0.25}{\gacc} factor of the same record, so the shape of the suite does not change. Those factors run from 1.136036 to 3.143455. The \qty{0.35}{\gacc} minimum mean ratio is 0.9. Only four archetypes are repeated at this intensity: the bare frame, the three-storey $L/B = 2$ plan, the three-storey $L/B = 4$ plan and the six-storey $L/B = 4$ plan. The two $L/B = 3$ plans and the six-storey $L/B = 2$ plan stop at \qty{0.25}{\gacc}. Figure~\ref{fig:spectra} shows the scaled spectra, the suite mean, the code spectrum, the $0.90\, S_e$ floor and the band of archetype periods.
+
+The matrix is then $7 \times 11 \times 5 = 385$ runs at \qty{0.25}{\gacc} and $4 \times 11 \times 5 = 220$ runs at \qty{0.35}{\gacc}, which is 605.
+
+\subsection{Verification and the convergence protocol}
+\label{sec:verify}
+
+Two different frames were checked before the suite, and their residuals are not interchangeable. The older anchor frame has \qty{6.6}{m} bays, a concrete strength of \qty{19.1}{MPa} and a steel yield of \qty{360}{MPa}. On that frame the fibre yield moment matches the section equilibrium to a relative error of $1.043 \times 10^{-4}$, and an elastic base shear of \qty{20}{kN} closes to $2.457 \times 10^{-9}$. Those two numbers belong to the anchor frame only.
+
+The wall-frame engine was checked on its own. A harmonic spectral acceleration matches the oscillator to a relative error of $1.316 \times 10^{-5}$. A two-degree-of-freedom period matches to $6.286 \times 10^{-4}$. The wall yield moment matches to $4.879 \times 10^{-3}$. A static base-shear balance closes to $1.563 \times 10^{-15}$. The worst out-of-balance force on the 22 smoke cases, read back from the finished matrix, is $9.988 \times 10^{-7}$. All 22 smoke cases pass. Figure~\ref{fig:calibration} is the bare three-storey wall-frame pushover, its reversed cyclic curve, and one wall moment-curvature at zero axial force. It is not the anchor-frame pushover.
+
+The transient scheme is the Hilber, Hughes and Taylor method with the OpenSees parameter $\alpha = 0.9$ \cite{Hilber1977}, Newton iteration with line search, and the UmfPack solver. The step is \qty{0.02}{s}. A failed step is subdivided down to $1/256$ of that value. The primary test is a displacement increment norm of $10^{-6}$, in metres and radians. If that test does not finish the record, the run is repeated at $10^{-5}$ and not looser. A run that still fails, or that exceeds \qty{180}{s}, is stored as not converged. Rigid-diaphragm eigenvalues that defeat the default Arnoldi solver are repeated with a full generalised eigenproblem. No other model uses that substitution.
+
+Of the 605 runs, 577 converge. The rate is $577/605 = 95.37\%$. The 28 failures are $4.63\%$ of the matrix. Eighteen of them exhausted the $10^{-6}$ path and are recorded at the $10^{-5}$ test, which still did not reach the end of the record. Five remained on the $10^{-6}$ test and did not finish. Five hit the \qty{180}{s} cap. None of the 28 is a rigid-diaphragm run. The first pass took \qty{3331}{s} and stored 500 converged rows. A retry of the failed keys took \qty{482}{s} and brought the journal to 577.
+
+The strain fence at $0.05$ is inside the material, not a filter applied after the run. \texttt{MinMax} rejects a trial step in which concrete or steel leaves $[-0.05, 0.05]$. The step fails. It is not committed and then deleted. Across 1154 converged core samples, none has absolute strain at or above 0.05. Four column-core samples at \qty{0.35}{\gacc} lie between $-0.0490$ and $-0.0500$. The most compressive is $-0.049971619$, on the bare frame, record 1, cracked diaphragm. The other three are $-0.049798$ on the three-storey $L/B = 2$ plan with the locked boundary, and $-0.049119$ and $-0.049034$ on the bare frame with the rigid floor and the locked boundary, both on record 1. The largest tensile steel strain on a converged run is $0.049730$. Five converged steel samples reach at least 0.049, and 758 exceed the yield strain 0.0025. The fence and the Mander hoop strain $\varepsilon_{sm} = 0.10$ answer different questions. The hoop strain sets $\varepsilon_{cu}$ in Eq.~\eqref{eq:epscu}. The fence stops a hinge whose curvature has left the range in which the fibre law was accepted.
+
+Mid-span drift and wall drift in the result files are interstorey drift ratios. Each is the maximum absolute difference of horizontal displacement over one storey, divided by the storey height \qty{3.3}{m}. They are dimensionless. Tables~\ref{tab:nltha-edps} and \ref{tab:rom-propagation} print them in percent. A separate column, the peak in-plane offset of the diaphragm, is a length in metres and is not the drift used here.
+
+\section{Results and mechanical interpretation}
+\label{sec:results}
+
+\subsection{Continuum errors that enter the building}
+\label{sec:audit}
+
+The audit and the building do not use one definition of error, so the percentages in Table~\ref{tab:rom-audit} should be read with the factors in Section~\ref{sec:continuum}. The flat shell and the Timoshenko beam differ by $-0.20\%$. That comparison passes any 5\% gate a designer would write down. The X-strut does not. A panel of \qty{1.00}{m} is $9.83\%$ too flexible in deflection, and a panel of \qty{0.50}{m} is $12.74\%$ too flexible. The building then stiffens the diaphragm by $12.74\%$. A later negative drift error is what that stiffening should produce, if the diaphragm mode is active at all.
+
+The locked boundary at a rise of \qty{0.60}{m} is the large miss. The printed stiffness error is $-51.75\%$, and the factor 0.4825 makes the building diaphragm about half as stiff as the uncracked shell. The flat locked mesh, at $-2.93\%$, shows that the lock is not intrinsically wrong. It becomes wrong when the shell rises and the locked edge restrains a displacement the vault uses. Rung 4 says the same thing in another direction. Nine of eleven ribbed and vaulted deep beams miss the continuum beam by more than 5\%, and the smooth rise that the building adopts is one of the misses ($+15\%$ on the beam comparison). The building does not add that $+15\%$ on top of the S8R factor. The uncracked model is the S8R-scaled Timoshenko spring, factor 1. The $+15\%$ is the reason a deep-beam idealisation of the risen shell would have failed the audit on its own.
+
+Figure~\ref{fig:rom} therefore has two bars that matter for the suite. The X-strut bar is a deflection error whose reciprocal, as a stiffness, is what the time history sees. The lock bar is already a stiffness error, and the time history sees it with the same sign.
+
+The lock arithmetic is easy to check from the two deflections. On the rise of \qty{0.60}{m} the continuum bay moves \qty{0.00841}{mm} and the locked mesh moves \qty{0.01743}{mm}. For a common load, stiffness scales as the inverse of deflection, so the locked mesh has $0.00841/0.01743 = 0.4825$ times the continuum stiffness. The printed $-51.75\%$ is that ratio minus one. It is not the deflection error, which is $+107\%$. The X-strut row is the other way round. The \qty{0.50}{m} panel moves \qty{0.13433}{mm} against the shell's \qty{0.11915}{mm}, and $(0.13433 - 0.11915)/0.11915 = +12.74\%$. Adding that percentage to the stiffness, rather than subtracting it, is a decision of the building model. It is recorded so that a negative drift error later is not mistaken for a soft truss.
+
+\subsection{Why the bare frame is quiet and the dual plans are not}
+\label{sec:plateau}
+
+A static sweep on the older anchor frame, with \qty{6.6}{m} bays, maps the diaphragm-to-frame ratio $\alpha$ onto the change in interior shear and in peak interstorey drift when $K_d$ is halved. The upper edge of the region where that change exceeds 5\%, at a roof drift of 0.5\% or 1.0\%, is $\alpha_{\mathrm{crit}} = 0.0443$. Below $\alpha \approx 7.5 \times 10^{-4}$ the floor is so soft that the interior frames hardly share the shear. At $\alpha = 0.01$ the half-stiffness shift in drift is 12.9\%. At $\alpha = 0.1$ it is 2.0\%. Three anchor ratios, 66.6, 57.7 and 28.9, shift the drift by 0.013\%, 0.015\% and 0.030\%. The bare wall-frame has a nominal $\alpha = 267$ and a period ratio $T_d/T_w = 0.108$. Even after the caveat that 267 overstates $\alpha$, the plan sits deep in the plateau where a change in $K_d$ does not move the drift. The dual plans do not. Their $\alpha$ values are 0.043, 0.094, 0.256, 0.259, 0.558 and 1.53. The three-storey $L/B = 4$ plan, with $\alpha = 0.043$, sits on $\alpha_{\mathrm{crit}}$ of the anchor sweep. That numerical coincidence is not a proof, because the anchor geometry is not the \qty{6.0}{m} wall-frame. The period ratios point the same way. The three-storey dual plans have $T_d/T_w = 0.947$, $1.37$ and $1.86$. The diaphragm period has caught the wall period, and then passed it, because the walls are stiff and the span is long. The six-storey plans drop back to 0.321, 0.464 and 0.631 because $T_w$ grows faster with height than $T_d$ does.
+
+The static plateau is an elastic statement about one frame. The time-history question is whether that ordering survives yielding, record-to-record scatter and the four wrong stiffnesses. Section~\ref{sec:dynamic} answers it on the medians.
+
+Read against Table~\ref{tab:archetypes}, the six dual plans already say where the error should appear. The six-storey $L/B = 2$ plan has the shortest diaphragm relative to its walls, $T_d/T_w = 0.321$ and $\alpha = 1.53$. A rigid-floor error there should be the smallest of the dual set, and a cracked-floor error should be single-digit if the elastic screen of Section~\ref{sec:law} is about right. The six-storey $L/B = 3$ plan, at 0.464 and $\alpha = 0.558$, should cross a $-20\%$ rigid error and still keep a cracked error near 10\%. The six-storey $L/B = 4$ plan, at 0.631 and $\alpha = 0.256$, should be clearly past that line. The three-storey plans are a different regime. Their walls are short, so $T_w$ is 0.118 to 0.162~s, while $T_d$ grows with span from 0.112~s to 0.301~s. The period ratio passes through 1. The three-storey $L/B = 4$ plan, $T_d/T_w = 1.86$ and $\alpha = 0.043$, is the plan on which a rigid diaphragm should be most wrong, and on which halving $K_d$ should be most visible. The bare frame, $T_d/T_w = 0.108$, is the plan on which none of the four factors should move the median by more than a percent or two. The next section tests those five expectations one plan at a time. The anchor value $\alpha_{\mathrm{crit}} = 0.0443$ is cited only as the elastic edge of a different frame. It is not fitted to the time histories.
+
+\subsection{Nonlinear drifts, amplification and floor acceleration}
+\label{sec:dynamic}
+
+Drift in this section is the peak interstorey drift ratio of the interior column line, printed in percent. The reference is the uncracked S8R diaphragm. A paired error is $(\text{model} - \text{reference}) / |\text{reference}|$ on the same record, and the median is taken over the records on which both runs converged. The count $n$ is that pair count, out of 11. Tables~\ref{tab:nltha-edps} and \ref{tab:rom-propagation} hold the medians. Figures~\ref{fig:drift} and \ref{fig:accel} plot the drifts, the acceleration ratio and the shear error.
+
+At \qty{0.25}{\gacc} the bare frame is the control the plateau predicts. The uncracked median drift is 0.727\%. Rigid, cracked, X-strut and w-lock medians are 0.727\%, 0.728\%, 0.727\% and 0.729\%. Paired errors are $-1.26\%$, $+0.14\%$, $-0.01\%$ and $+0.16\%$, each on $n = 11$. Drift amplification, the mid-span drift divided by the wall-line drift, stays between 1.000 and 1.006. The diaphragm model is invisible.
+
+The three-storey $L/B = 2$ plan leaves that plateau. Uncracked median drift is 0.246\%. The rigid model falls to 0.185\%, a paired error of $-40.19\%$ on $n = 11$. Cracked and w-lock rise to $+19.32\%$ and $+20.75\%$, also on $n = 11$. X-strut is $-3.48\%$ on $n = 11$. The two soft models agree with each other to about 1.4 percentage points, which is what factors 0.50 and 0.4825 should do. The rigid error is already twice either of them.
+
+The six-storey $L/B = 2$ plan is the mildest dual case. Uncracked drift is 0.445\%. Rigid, cracked, X-strut and w-lock errors are $-17.38\%$, $+7.94\%$, $-1.65\%$ and $+9.02\%$, each on $n = 11$. The period ratio is 0.321, the smallest among the dual plans. A rigid diaphragm is no longer harmless, and it is not yet a factor-of-two error.
+
+At $L/B = 3$ and three storeys the uncracked drift is 0.446\%. Rigid, cracked and X-strut errors are $-49.04\%$, $+24.80\%$ and $-4.24\%$ on $n = 10$. The lock is $+28.70\%$ on $n = 9$. One locked run did not converge, so that median is not the same eleven records as the rigid median. The six-storey $L/B = 3$ plan, which has no \qty{0.35}{\gacc} runs, has an uncracked drift of 0.508\% and errors $-29.96\%$, $+11.07\%$, $-2.20\%$ and $+11.48\%$. The first three use $n = 10$. The lock also uses $n = 10$. Period ratio 0.464 sits between the short six-storey plan and the long three-storey plans, and so does the rigid error.
+
+The three-storey $L/B = 4$ plan is the severe case at design level. Uncracked drift is 0.678\%. The rigid error is $-57.05\%$ on $n = 11$. Cracked, X-strut and w-lock are $+35.75\%$, $-5.56\%$ and $+37.10\%$, each on $n = 10$. Drift amplification makes the mechanism visible: 1.000 for the rigid floor, 3.055 for the uncracked shell, 6.621 for the cracked shell, 2.755 for the X-strut and 6.694 for the lock. The interior column drifts several times the wall drift once the floor can bend. The acceleration ratio $\Omega_d$, peak floor acceleration at mid-span over peak acceleration at the wall line, has medians of 1.000, 1.043, 1.006, 1.183 and 1.056 on the same five models. Acceleration amplification stays near 1 while drift amplification runs from 1 to 6.7. A floor-acceleration check would not have seen the error that the drift sees.
+
+The six-storey $L/B = 4$ plan warns against reading every engineering demand parameter as a copy of the drift. Uncracked drift is 0.631\%. The rigid drift error is $-39.16\%$ on $n = 11$. The paired wall-line base-shear error on the same model is $+87.15\%$. Softening the diaphragm, or removing the rigid constraint, moves drift and shear in different directions because the shear is collected at the wall and the drift is read at mid-span. Cracked and w-lock drift errors are $+12.55\%$ ($n = 11$) and $+13.11\%$ ($n = 11$). X-strut is $-2.35\%$ on $n = 10$.
+
+At \qty{0.35}{\gacc} the bare frame remains quiet in the median and noisy in the tail. The uncracked median is 1.009\%. The rigid median is 1.039\%, with a 16th-to-84th band of 0.730\% to 2.838\% and a single-record maximum of 7.133\%. Paired median errors are $-0.73\%$, $+0.11\%$, $-0.01\%$ and $+0.12\%$ on $n = 10$. The maximum rigid paired error is $+233\%$, which is that tail, not the median.
+
+On the three-storey $L/B = 2$ plan the uncracked median rises from 0.246\% to 0.466\%. Rigid, cracked, X-strut and w-lock errors are $-36.13\%$ ($n = 10$), $+11.14\%$ ($n = 9$), $-2.99\%$ ($n = 9$) and $+16.29\%$ ($n = 9$). The design-level cracked and locked errors were $+19.3\%$ and $+20.8\%$. Both have fallen, and the rigid error has moved only from $-40.2\%$ to $-36.1\%$. On the six-storey $L/B = 4$ plan the uncracked median is 0.850\%. The four errors are $-41.89\%$ ($n = 10$), $+10.67\%$ ($n = 9$), $-2.64\%$ ($n = 10$) and $+11.72\%$ ($n = 8$), against design-level values of $-39.2\%$, $+12.6\%$, $-2.4\%$ and $+13.1\%$. The flexible-model errors shrink by a small amount. The rigid error does not shrink.
+
+Across the six dual plans at \qty{0.25}{\gacc}, the X-strut drift error lies between $-1.65\%$ and $-5.56\%$. The sign is negative because the applied factor is 1.1274, a stiffer floor, which reduces mid-span drift. The locked-boundary error on those same plans lies between $+9.02\%$ and $+37.10\%$. The rigid error lies between $-17.38\%$ and $-57.05\%$. The sentence in the abstract uses these three ranges and no wider ones.
+
+The scatter around those medians does not put the rigid floor back on top of the uncracked shell. On the three-storey $L/B = 4$ plan at \qty{0.25}{\gacc} the 16th-to-84th drift band is 0.194\% to 0.386\% for the rigid model and 0.549\% to 0.829\% for the uncracked shell (Table~\ref{tab:nltha-edps}). The two bands do not overlap. The cracked band, 0.684\% to 1.099\%, and the locked band, 0.672\% to 1.105\%, sit together and above the uncracked band. The X-strut band, 0.490\% to 0.812\%, overlaps the uncracked band, which is the dynamic counterpart of a 5\% to 6\% median error. A designer who looked only at the median could still hope that some records reverse the rigid error. On this plan they do not. The paired rigid errors run from $-68.7\%$ to $-44.7\%$, so every one of them is an underprediction. The maximum printed in Table~\ref{tab:rom-propagation} is the least negative value, $-44.70\%$.
+
+Wall-line base shear does not copy the drift. At \qty{0.25}{\gacc} on the same plan the paired shear errors are $+5.74\%$ (rigid), $-12.87\%$ (cracked), $-1.81\%$ (X-strut) and $-20.09\%$ (lock). A rigid floor can miss half the mid-span drift and still land within 6\% of the uncracked wall shear, because the shear is collected at the stiff edge and the drift is read in the span. The acceleration ratio is similarly quiet: the rigid paired error in $\Omega_d$ is $-4.15\%$, against a drift error of $-57\%$. On the six-storey $L/B = 3$ plan the rigid drift error is $-30.0\%$ while the rigid shear error is $+45.1\%$. Sign and size both move. At \qty{0.35}{\gacc} the three-storey $L/B = 4$ shear errors become large and negative together: $-42.6\%$ (rigid), $-40.0\%$ (cracked) and $-42.8\%$ (lock), with the X-strut at $-11.3\%$. The absolute medians explain the cluster. The uncracked wall shear rises from \qty{5763}{kN} at \qty{0.25}{\gacc} to \qty{14695}{kN} at \qty{0.35}{\gacc}, while the rigid median moves only from \qty{5843}{kN} to \qty{7130}{kN}. The paired shear error is then an error against a reference that has jumped. Drift on that reference moves much less, from 0.678\% to 0.869\%. Shear and drift are answering different questions once the walls yield, and a shear check alone would not have ranked the diaphragm models in the order the drift ranks them.
+
+\subsection{Inelastic shielding, and the records that do not match}
+\label{sec:shield}
+
+Wall yield changes the effective coupling. Once the wall base hinges, the secant stiffness $K_{w,\mathrm{eff}}$ falls, the ratio $\alpha_{\mathrm{eff}} = K_d / K_{w,\mathrm{eff}}$ rises, and the diaphragm looks relatively stiffer. A stiffness error in $K_d$ then moves the mid-span drift by less. That is the shielding. It should appear as a smaller flexible-model error at \qty{0.35}{\gacc} than at \qty{0.25}{\gacc}, on a fixed set of records. It should not be read from two medians whose record lists differ.
+
+Where the lists are close, the shielding is visible and modest. On the three-storey $L/B = 2$ plan the cracked error falls from $+19.32\%$ ($n = 11$) to $+11.14\%$ ($n = 9$), and the lock falls from $+20.75\%$ ($n = 11$) to $+16.29\%$ ($n = 9$). On the six-storey $L/B = 4$ plan the cracked error falls from $+12.55\%$ ($n = 11$) to $+10.67\%$ ($n = 9$), and the lock from $+13.11\%$ ($n = 11$) to $+11.72\%$ ($n = 8$). The rigid errors on the long plans stay large: $-57.05\%$ to $-53.42\%$ on the three-storey $L/B = 4$ plan, and $-39.16\%$ to $-41.89\%$ on the six-storey $L/B = 4$ plan. Yielding does not rescue a rigid diaphragm. The walls can hinge and the floor can still be the soft element in the span.
+
+The three-storey $L/B = 4$ plan at \qty{0.35}{\gacc} is the cell that looks, at first, like a much stronger shielding of the lock than of the cracked shell. The cracked median is $+27.64\%$ on $n = 8$. The lock median is $+12.38\%$ on $n = 7$. At \qty{0.25}{\gacc} those two models were $+35.75\%$ and $+37.10\%$, both on $n = 10$. The drop in the lock looks larger. It is not a mechanical difference.
+
+The uncracked reference fails only on record 4, at the $10^{-5}$ test. The cracked model also fails on records 1 ($10^{-5}$) and 5 ($10^{-6}$), so its eight pairs are records 2, 3, 6, 7, 8, 9, 10 and 11. The lock fails on records 1, 2 and 3, all at $10^{-5}$, so its seven pairs are records 5, 6, 7, 8, 9, 10 and 11. The cracked median includes records 2 and 3, whose errors are $+33.4\%$ and $+38.3\%$, and it excludes record 5. The lock median includes record 5, whose error is $+8.4\%$, and it excludes records 2 and 3. The intersection is records 6 through 11, six records. On that intersection the cracked median is $+16.82\%$ and the lock median is $+17.12\%$. Record by record the two models stay together: about $+22\%$ and $+22\%$ on record 6, $+33\%$ and $+35\%$ on record 7, $+12\%$ and $+12\%$ on record 8, $-10\%$ and $-10\%$ on record 9, $+4.5\%$ and $+3.1\%$ on record 10, and $+89\%$ and $+93\%$ on record 11. Factors 0.50 and 0.4825 still describe the same floor. The published gap of about 15 percentage points is the change of sample.
+
+The exact Wilcoxon tests agree with that reading. On this plan at \qty{0.35}{\gacc} the cracked paired errors reject a zero median at $p = 0.023$ ($n = 8$). The lock does not, at $p = 0.078$ ($n = 7$). The rigid errors reject zero at both intensities, $p = 0.00098$ at \qty{0.25}{\gacc} ($n = 11$) and $p = 0.00195$ at \qty{0.35}{\gacc} ($n = 10$). Bootstrap intervals of 95\% on the three-storey $L/B = 4$ medians are $-68.0\%$ to $-47.9\%$ for the rigid model at \qty{0.25}{\gacc} and $-58.1\%$ to $-50.8\%$ at \qty{0.35}{\gacc}. The lock intervals are $+5.3\%$ to $+50.8\%$ and $+3.1\%$ to $+35.2\%$. The cracked intervals are $+9.8\%$ to $+50.1\%$ and $+4.5\%$ to $+38.2\%$. The X-strut intervals are $-6.8\%$ to $-1.3\%$ and $-7.3\%$ to $-4.0\%$, and the X-strut median stays at $-5.56\%$ and $-5.59\%$. The X-strut pairs at \qty{0.35}{\gacc} are the same ten records as the rigid pairs. They are not the six-record intersection above, and they do not need to be: the X-strut error is stable across the cut.
+
+Compare two diaphragm models on the records both of them finished. On this matrix the shielding from \qty{0.25}{\gacc} to \qty{0.35}{\gacc} is a reduction of several percentage points to about ten on the plans whose record lists stay close. It is not a collapse of a $+37\%$ lock error down to $+12\%$. At \qty{0.25}{\gacc} the same two models, on a matched $n = 10$, sit at $+35.75\%$ and $+37.10\%$, and both reject a zero median ($p = 0.00391$ and $p = 0.0137$). The X-strut median of $-5.56\%$ also rejects zero ($p = 0.00195$): the error is small and almost always negative.
+
+\subsection{A ductility-adjusted two-degree-of-freedom error law}
+\label{sec:law}
+
+The median errors are regular enough to support a two-degree-of-freedom estimate. The wall mass is $m_w = 1$ and the wall stiffness is $K_w = \omega_w^{2}$ with $\omega_w = 2\pi/T_w$, so the uncoupled wall period is the archetype period. The diaphragm mass is $m_d = \alpha (T_d/T_w)^{2}$, which holds the uncoupled diaphragm period at $T_d$. A trial diaphragm uses $K_d = s\, \alpha\, K_w$ and the same masses. The rigid trial puts both masses on $K_w$. The stiffness seen by the two masses is
+\begin{equation}
+\label{eq:k2}
+\mathbf{K}
+=
+\begin{bmatrix}
+K_w + K_d & -K_d \\
+-K_d & K_d
+\end{bmatrix}.
+\end{equation}
+Modal mid-span displacement is combined by the CQC rule at $\zeta = 0.05$ \cite{DerKiureghian1981}. With $r = \omega_i/\omega_j$ the modal correlation used in the fit is
+\begin{equation}
+\label{eq:rho}
+\rho_{ij}
+=
+\frac{8 \zeta^{2} (1 + r)\, r^{3/2}}{(1 - r^{2})^{2} + 4 \zeta^{2} r (1 + r)^{2}}.
+\end{equation}
+The spectral displacement is $S_a(T)/\omega^{2}$ on the mean 5\% spectrum of the eleven records. The code spectrum $S_e$ is scored as a second elastic predictor. Peak ground acceleration cancels in the percent error, because both the truth ($s = 1$) and the trial are read on the same spectral shape.
+
+The ductility adjustment is a secant on the wall only. Let $\mu$ be the median, over the converged uncracked runs, of the larger of the peak wall steel strain and the peak column steel strain, divided by $\varepsilon_y = f_y/E_s = 0.0025$, and not less than 1. Then
+\begin{equation}
+\label{eq:mu}
+T_{w,\mathrm{eff}} = T_w \sqrt{\mu},
+\qquad
+\left(\frac{T_d}{T_w}\right)_{\mathrm{eff}} = \frac{T_d/T_w}{\sqrt{\mu}},
+\qquad
+\alpha_{\mathrm{eff}} = \alpha\, \mu,
+\end{equation}
+and $K_d$ is left unchanged. Lengthening $T_w$ and raising $\alpha$ is the shielding of Section~\ref{sec:shield} written as a formula. This $\mu$ is a steel-strain ratio. It is not a roof-displacement ductility.
+
+On the 44 median mid-span errors the ductility-adjusted estimate has $R^{2} = 0.684$ and a root-mean-square error of 12.87 percentage points. The mean residual is $-4.28$ percentage points and the largest absolute residual is 36.3 percentage points. The elastic suite-mean CQC, which is the same estimate at $\mu = 1$, has $R^{2} = 0.397$ and a root-mean-square error of 17.79 percentage points. The code-spectrum CQC falls to $R^{2} = 0.187$ (root-mean-square error 20.67 percentage points). An appendage model, in which the wall motion is prescribed and the diaphragm is a single oscillator, has $R^{2} = -12.3$ and a root-mean-square error of 83.6 percentage points. The coupling is not an appendage. The wall period moves when the diaphragm mass and stiffness change, and the CQC term is doing that work.
+
+Figure~\ref{fig:law} plots the ductility-adjusted prediction against $T_d/T_w$ for the \qty{0.25}{\gacc} points, and the observed medians at both intensities. The shaded period ratios on that figure are not roots of the ductility-adjusted curve. They are the elastic CQC crossings at the median tested stiffness ratio, $\alpha = 0.259$. At that $\alpha$ the elastic rigid error reaches $-10\%$ at $T_d/T_w = 0.321$ and $-20\%$ at $0.464$. The elastic lock reaches $+5\%$ at $0.207$ and $+10\%$ at $0.283$. The elastic cracked shell reaches $+5\%$ at $0.214$ and $+10\%$ at $0.293$. The elastic X-strut reaches $-5\%$ at $0.761$ and does not cross $-10\%$, $-20\%$, $+5\%$ or $+10\%$ inside the swept period ratios. An empirical rigid crossing, read from the \qty{0.25}{\gacc} medians rather than from the elastic formula, lies earlier: $-10\%$ at $T_d/T_w = 0.223$ and $-20\%$ at $0.351$. The design sentences in Section~\ref{sec:discussion} use the elastic crossings and label the empirical ones as empirical.
+
+Crossings against $\alpha$, at the median tested period ratio, put the same fact the other way. The elastic rigid error reaches $-10\%$ at $\alpha = 3.05$ and $-20\%$ at $\alpha = 1.50$. The lock reaches $+10\%$ at $\alpha = 2.58$, and the cracked shell at $\alpha = 2.48$. The X-strut reaches $-5\%$ only once $\alpha$ has fallen to $0.196$. A bare frame with a large $\alpha$ can ignore the diaphragm model. A dual plan with $\alpha$ of order $0.1$ to $1$ cannot.
+
+\section{Discussion, design guidance and limitations}
+\label{sec:discussion}
+
+The modelling choice can be written as a screen on $T_d/T_w$ and $\alpha$, using the elastic CQC at the median tested $\alpha$ of 0.259, and using the paired medians as the check.
+\begin{enumerate}
+\item A rigid diaphragm is acceptable while $T_d/T_w$ stays below about 0.32, provided $\alpha$ is not small. On this suite that region contains the bare frame, where every median error is about 1\% or smaller. The six-storey $L/B = 2$ plan sits on the line ($T_d/T_w = 0.321$) and already has a rigid error of $-17.4\%$. The line is the start of the error, not a guarantee that the error is 10\%.
+\item Past the elastic $-20\%$ crossing at $T_d/T_w = 0.46$, the rigid idealisation is the wrong model. The three-storey dual plans (0.95, 1.37, 1.86) and the six-storey plans at $L/B = 3$ and $4$ (0.46, 0.63) are in or beyond that band. Their rigid medians run from $-30\%$ to $-57\%$ at \qty{0.25}{\gacc}. Those plans need the uncracked continuum stiffness at least, and the cracked factor 0.50 if the floor is allowed to crack in the sense of the code half.
+\item An X-strut whose panel deflects 13\% more than the shell, inserted as a 12.74\% increase in stiffness, stays inside about 6\% on the dual-plan drift medians ($-1.7\%$ to $-5.6\%$ at \qty{0.25}{\gacc}). The error is systematic and small. A boundary lock that misses the risen shell by 51.75\% in stiffness does not stay small. It tracks the cracked shell, because 0.4825 is close to 0.50, and it reaches $+37\%$ on the longest three-storey plan. Matching the cracked factor by accident is not a calibration.
+\item Screen at the design intensity, before the walls have yielded. Flexible-model drift errors shrink from \qty{0.25}{\gacc} to \qty{0.35}{\gacc} where the paired records overlap. Rigid errors on the long plans do not. An elastic screen is the stricter screen for the diaphragm.
+\item Publish $n$ with the median. On the three-storey $L/B = 4$ plan at \qty{0.35}{\gacc}, $+27.6\%$ (cracked, $n = 8$) and $+12.4\%$ (lock, $n = 7$) become $+16.8\%$ and $+17.1\%$ on the six shared records. A model comparison that ignores the missing records will invent a mechanism the fibres did not produce.
+\end{enumerate}
+
+The same screen says when a three-dimensional shell is worth the cost. If the plan is a long dual system and the decision is between a rigid diaphragm and a cracked S8R spring, the spring is enough to expose an error of tens of percent, and it is cheap. If the decision is whether a rib layout that already failed Rung 4 by 15\% to 30\% may be replaced by a Timoshenko beam, the beam is not enough. That question was answered by the continuum audit, not by the time history. The time history used one risen shell and four global factors.
+
+The limits of the matrix are part of the result, not a footnote.
+
+The diaphragm stiffness is linear. In-plane cracking and yielding of the slab are represented only by the factor 0.50, the project's reading of EN 1998-1 clause 4.3.1(7). A shell that cracks in its own plane, or a rib that yields, can change $K_d$ by more than that half, and it can do so locally between the walls. The present runs do not contain that mechanism.
+
+The building is a planar fishbone with one horizontal component. Torsion, biaxial bending and an orthogonal record are absent. A flexible diaphragm in a real plan also couples the two principal directions through the floor. The period ratio $T_d/T_w$ defined here is an in-plane ratio of one span. It is not a torsional-to-lateral ratio.
+
+The \qty{0.35}{\gacc} suite covers four of the seven archetypes. The $L/B = 3$ plans, and the six-storey $L/B = 2$ plan, have no second intensity. Shielding on those plans is not measured.
+
+Twenty-eight of the 605 runs, 4.63\%, did not converge. All 28 are at the higher demand on a flexible or cracked diaphragm. The protocol never loosened the displacement test below $10^{-5}$, and it did not drop a finished run for a large strain. The strain fence at 0.05 rejected trial steps. It did not censor the 577 converged histories. No converged core sample reached absolute strain 0.05. The Mander calculation that sets $\varepsilon_{cu}$ still uses a transverse-steel strain of 0.10. A core law with a larger ultimate strain, or a fence at 0.10 instead of 0.05, could commit hinges that this matrix rejected. That sensitivity was not rerun.
+
+The X-strut sign is a modelling choice, recorded in Section~\ref{sec:continuum}, and it limits any claim of the form ``the truss error is the drift error''. The drift error follows the stiffness factor 1.1274. A model that inserted the softer truss, factor $1/1.1274$, was not analysed. The static $\alpha$ sweep that supplies $\alpha_{\mathrm{crit}} = 0.0443$ is the anchor frame, with \qty{6.6}{m} bays, not the \qty{6.0}{m} wall-frame. It is used as a map of the plateau, and the wall-frame drift errors are the evidence on the archetypes of Table~\ref{tab:archetypes}.
+
+One site class, one code spectrum and eleven records fix the numerical crossings. A site class C suite, or a near-fault pulse, would move $S_a(T_d)$ relative to $S_a(T_w)$ and would move the period ratio at which the rigid error reaches 10\%. The ordering found here, that the error grows once $T_d$ approaches $T_w$ and that wall yield reduces it, is the part that should travel. The value 0.32 should be recomputed for a different spectrum before it is copied into a design office rule.
+
+Applied to the seven plans, the screen is unambiguous. The bare frame ($T_d/T_w = 0.108$) stays below 0.32 and the rigid error is about 1\%. The six-storey $L/B = 2$ plan sits on 0.32 and the rigid error is $-17\%$, which is already past the elastic $-10\%$ and short of $-20\%$. Every longer dual plan is above 0.46 or far above it, and the rigid error is $-30\%$ to $-57\%$. The three-storey $L/B = 4$ plan is the worked example a reviewer can do by hand. $T_d/T_w = 1.86$ and $\alpha = 0.043$. Both are on the wrong side of the elastic lines. The measured rigid error is $-57\%$ at \qty{0.25}{\gacc} and $-53\%$ at \qty{0.35}{\gacc}. The cracked and locked errors are about $+36\%$ at design level, on a matched $n = 10$. Nothing in that cell supports a rigid diaphragm, and nothing in it supports treating the boundary lock as a conservative envelope distinct from the code half. The model to carry forward is the cracked S8R spring, or a shell, with the uncracked spring kept as the reference that defines the error.
+
+Two further modelling choices should be confirmed by the author against the licensed code before the numbers are used as a clause check. Expression (A.9) supplies $L_p$. Clause 4.3.1(7) is the project's reading of the factor 0.50. Clause 3.2.3.1.2 and Table 3.2 are the project's reading of the spectrum match and of $S = 1.2$ for Type 1 soil B. The concrete law uses \qty{30}{MPa} for both characteristic and mean strength. The wall shear aggregator and the beam springs use half of the elastic stiffness. None of those sentences is a quotation from the code PDF. The drift ratios, the factors 1.1274 and 0.4825, and the pair counts are quotations from the result files.
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+The continuum audit, the 577 converged time histories and the elastic CQC crossings support five statements.
+\begin{enumerate}
+\item On the risen shell, a Timoshenko beam matches the flat S8R bay to $-0.20\%$. An X-strut panel of \qty{0.50}{m} deflects $12.74\%$ more than that bay. A boundary lock on the rise of \qty{0.60}{m} is $51.75\%$ too soft. Nine of the eleven ribbed and vaulted deep-beam rows miss a 5\% band. The building inserts stiffness factors 1, 0.50, 1.1274 and 0.4825. The X-strut factor stiffens the floor. The lock factor softens it.
+\item A bare three-storey moment frame, with $T_d/T_w = 0.108$, keeps every median mid-span drift error inside about 1.3\% at both intensities. The nominal stiffness ratio $\alpha = 267$ overstates the fishbone, because that particular $K_w$ omits the beam springs, and the drift errors are the evidence that the plan is still in the rigid plateau. Dual wall-frame plans with $T_d/T_w$ from 0.32 to 1.86 do not stay there. At \qty{0.25}{\gacc} the rigid diaphragm underpredicts the dual-plan median drift by 17\% to 57\%. The lock overpredicts it by 9\% to 37\%. The X-strut factor, a stiffening and not the soft truss of the audit table, stays between $-1.7\%$ and $-5.6\%$.
+\item Drift amplification on the longest three-storey plan at \qty{0.25}{\gacc} runs from 1.00 (rigid) to 3.06 (uncracked) and 6.6 (cracked or locked). The 16th-to-84th drift bands of the rigid floor and of the uncracked shell do not overlap. The mid-span to wall acceleration ratio stays near 1.0 to 1.2, so an acceleration check misses the error. On the six-storey $L/B = 4$ plan the rigid model underpredicts drift by 39\% and overpredicts wall-line base shear by 87\%. At \qty{0.35}{\gacc} on the longest three-storey plan the uncracked median wall shear rises to \qty{14695}{kN} from \qty{5763}{kN}, while the rigid median rises only to \qty{7130}{kN}. Drift and shear are not substitutes.
+\item From \qty{0.25}{\gacc} to \qty{0.35}{\gacc}, wall yield reduces the flexible-diaphragm drift error where the paired records overlap, by several percentage points to about ten. It does not remove the rigid-diaphragm error on the long plans ($-57\%$ to $-53\%$ on the longest three-storey plan, $-39\%$ to $-42\%$ on the longest six-storey plan). On the three-storey $L/B = 4$ plan at \qty{0.35}{\gacc} the cracked median ($+27.6\%$, $n = 8$) and the lock median ($+12.4\%$, $n = 7$) are $+16.8\%$ and $+17.1\%$ on the six shared records. The apparent extra shielding of the lock is a change of sample. At design level, on a matched $n = 10$, the same two models sit at $+36\%$ and $+37\%$.
+\item A ductility-adjusted two-degree-of-freedom CQC estimate fits the 44 median errors with $R^{2} = 0.684$ and a root-mean-square error of 12.87 percentage points, against $R^{2} = 0.397$ for the elastic estimate and a negative $R^{2}$ for an appendage oscillator. The adjustment is a steel-strain ratio on the uncracked reference, not a roof ductility. The elastic estimate, at the median tested $\alpha$ of 0.259, crosses a $-10\%$ rigid error at $T_d/T_w = 0.32$ and a $-20\%$ rigid error at 0.46. Those two numbers are the screen. Below the first, a rigid diaphragm is a small error on this suite, and the bare frame confirms it. Above the second, the cracked continuum stiffness is the model a Eurocode 8 analysis of a dual wall-frame plan should be using. The boundary lock is not a substitute for that cracked stiffness.
+\end{enumerate}
+
+\section*{CRediT authorship contribution statement}
+Syed Nafiz Reja Hasib: Conceptualisation, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing: original draft, Writing: review and editing, Visualisation.
+
+\section*{Declaration of competing interest}
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial or not-for-profit sectors.
+
+\section*{Data availability}
+The analysis code, the ground-motion scale factors, the result tables and the figures are available at \url{https://github.com/syednafizreja/diaphragm-rom-seismic}. The versioned archive will carry [Zenodo DOI to be inserted upon v1.0.0 release].
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_archetypes_methodology.pdf}
+\caption{Seven archetypes and the path from the S8R bay to the fibre building. Plans are drawn with $T_d/T_w$ and $\alpha$. The pipeline carries the CalculiX 2.23 cell into the factors 1, 0.50, 1.1274 and 0.4825 used by OpenSeesPy.}
+\label{fig:archetypes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_gm_spectra.pdf}
+\caption{Scaled 5\% spectra of the eleven site-class B records, the suite mean, the EN 1998-1 Type 1 soil-B spectrum, the $0.90\, S_e$ ordinate and the band of archetype periods. Every \qty{0.35}{\gacc} factor is 1.40 times the \qty{0.25}{\gacc} factor of the same record.}
+\label{fig:spectra}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_rom_stiffness_audit.pdf}
+\caption{Printed continuum-to-reduced-order errors for the X-strut panels and the locked-boundary shells. Dashed lines are $\pm 5\%$. The X-strut percentages are deflection errors. The building applies $1.1274$ and $0.4825$ as stiffness factors (Section~\ref{sec:continuum}).}
+\label{fig:rom}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_nonlinear_calibration.pdf}
+\caption{Bare three-storey wall-frame pushover and reversed cyclic curve, and the moment-curvature of one wall section at zero axial force. Acceptance residuals for this engine are given in Section~\ref{sec:verify}.}
+\label{fig:calibration}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_nltha_midspan_drift.pdf}
+\caption{Median mid-span interstorey drift, in percent of storey height, for the five diaphragm models. Markers summarise converged runs.}
+\label{fig:drift}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig6_diaphragm_accel_shear.pdf}
+\caption{Diaphragm acceleration amplification $\Omega_d$ and the paired wall-line base-shear error against the uncracked S8R diaphragm. Drift errors of the same runs are in Fig.~\ref{fig:drift} and Table~\ref{tab:rom-propagation}.}
+\label{fig:accel}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig7_dimensionless_law.pdf}
+\caption{Median mid-span drift error against $T_d/T_w$ and against $\alpha$. Lines on the left are the ductility-adjusted two-degree-of-freedom predictions at \qty{0.25}{\gacc}. Filled markers are \qty{0.25}{\gacc} and open markers are \qty{0.35}{\gacc}. The marked period ratios are the elastic CQC crossings at $\alpha = 0.259$, not roots of the ductility-adjusted curve. $R^{2} = 0.684$ and the root-mean-square error is 12.87 percentage points on $n = 44$.}
+\label{fig:law}
+\end{figure}
+
+\input{tables/tab1_ground_motions.tex}
+\input{tables/tab2_archetypes.tex}
+\input{tables/tab3_rom_audit.tex}
+\input{tables/tab4_nltha_edps.tex}
+\input{tables/tab5_rom_propagation.tex}
+
+\end{document}

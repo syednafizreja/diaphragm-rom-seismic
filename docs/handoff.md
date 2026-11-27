@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-11-27, Engineering Structures manuscript
+
+The Q1 draft is in `paper/main.tex`, `paper/refs.bib` and `paper/main.pdf`. It is grounded in `paper/audit/FACTS.md` and the result tables. Tectonic compiled it. No `??`, no undefined citation, no overfull hbox above 10 pt, and no em dash in `main.tex`. `peak_midspan_drift` and `peak_wall_drift` are storey drift ratios, not metres. The 0.05 limit is a MinMax step rejector. On `dual_L4_3s` at 0.35 g the cracked median +27.64% (n 8) and the w-lock median +12.38% (n 7) become +16.82% and +17.12% on records 6 to 11. The X-strut building factor is 1.1274, a stiffening, while Table 3 prints a +12.74% deflection error. The printed CalculiX files were not rerun. The README still says Part C is not started. Do not commit `results/nltha_matrix_retry.log` or `results/nltha_matrix_run.log`.
+
 ## 2026-11-27, scaled suite, regularized fibers, and the retried matrix
 
 Chunk P3-2b is in. The 605-key journal was run once, then only the failed keys were repeated. The first pass took 3331.1 s and stored 500 converged rows. The retry took 481.8 s. The finished journal has 577 of 605 converged. The 28 that did not converge stay in the journal: 18 stopped at NormDispIncr 1e-5, 5 stopped at NormDispIncr 1e-6, and 5 hit the 180 s cap. None of the 28 is a rigid-diaphragm eigen failure. The most compressive converged core strain is -0.049971619. The largest tensile steel strain on a converged run is 0.049729696. Four converged core samples sit at or above 0.049. 758 converged steel samples exceed 0.0025.

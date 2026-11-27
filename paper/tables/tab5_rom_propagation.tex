@@ -1,12 +1,22 @@
-\begin{table}
-\centering
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{llrrrrr}
 \caption{Paired percent error against uncracked S8R on the same record. Median and maximum are over the converged pairs. A negative drift error means the model underpredicts the interior-column drift.}
-\label{tab:rom-propagation}
-\small
-\begin{tabular}{llrrrrr}
+\label{tab:rom-propagation}\\
 \toprule
 Archetype & Model & $a_g$ & Drift med. & Drift max. & $\Omega_d$ med. & Shear med. \\
 \midrule
+\endfirsthead
+\caption{Paired percent error, continued.}\\
+\toprule
+Archetype & Model & $a_g$ & Drift med. & Drift max. & $\Omega_d$ med. & Shear med. \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
 bare\_3s & rigid & 0.25 & -1.26\% & 0.65\% & -0.90\% & 0.39\% \\
 bare\_3s & rom\_wlock & 0.25 & 0.16\% & 0.51\% & 0.94\% & -0.07\% \\
 bare\_3s & rom\_xstrut & 0.25 & -0.01\% & 0.00\% & -0.10\% & 0.01\% \\
@@ -51,6 +61,5 @@ dual\_L4\_6s & rigid & 0.35 & -41.89\% & -24.52\% & -29.13\% & 59.30\% \\
 dual\_L4\_6s & rom\_wlock & 0.35 & 11.72\% & 31.98\% & -5.35\% & -13.02\% \\
 dual\_L4\_6s & rom\_xstrut & 0.35 & -2.64\% & 2.18\% & -5.31\% & -14.42\% \\
 dual\_L4\_6s & s8r\_cracked & 0.35 & 10.67\% & 30.59\% & 3.63\% & -14.05\% \\
-\bottomrule
-\end{tabular}
-\end{table}
+\end{longtable}
+\endgroup

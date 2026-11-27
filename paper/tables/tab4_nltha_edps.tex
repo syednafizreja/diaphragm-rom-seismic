@@ -1,12 +1,22 @@
-\begin{table}
-\centering
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{longtable}{llrrrrrrr}
 \caption{Eleven-record mid-span interstorey drift (percent), drift amplification, diaphragm acceleration amplification and wall-line base shear. The bare-frame base shear is the whole frame. Statistics use converged runs only.}
-\label{tab:nltha-edps}
-\small
-\begin{tabular}{llrrrrrrr}
+\label{tab:nltha-edps}\\
 \toprule
-Archetype & Model & $a_g$ & Drift med. & Drift 16--84 & Amp. med. & $\Omega_d$ med. & $V_{wall}$ med. (kN) & Drift max. \\
+Archetype & Model & $a_g$ & Drift med. & Drift 16--84 & Amp. med. & $\Omega_d$ med. & $V$ med. (kN) & Drift max. \\
 \midrule
+\endfirsthead
+\caption{Eleven-record mid-span drift, continued.}\\
+\toprule
+Archetype & Model & $a_g$ & Drift med. & Drift 16--84 & Amp. med. & $\Omega_d$ med. & $V$ med. (kN) & Drift max. \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
 bare\_3s & rigid & 0.25 & 0.727 & 0.529--0.935 & 1.000 & 1.000 & 2348.3 & 1.338 \\
 bare\_3s & s8r\_uncracked & 0.25 & 0.727 & 0.532--0.950 & 1.003 & 1.009 & 2359.0 & 1.363 \\
 bare\_3s & s8r\_cracked & 0.25 & 0.728 & 0.534--0.951 & 1.006 & 1.018 & 2354.7 & 1.365 \\
@@ -62,6 +72,5 @@ dual\_L4\_6s & s8r\_uncracked & 0.35 & 0.850 & 0.705--1.169 & 1.493 & 1.413 & 69
 dual\_L4\_6s & s8r\_cracked & 0.35 & 0.980 & 0.735--1.064 & 1.724 & 1.588 & 4776.0 & 1.465 \\
 dual\_L4\_6s & rom\_xstrut & 0.35 & 0.815 & 0.700--1.142 & 1.489 & 1.241 & 6055.5 & 1.472 \\
 dual\_L4\_6s & rom\_wlock & 0.35 & 0.971 & 0.715--1.052 & 1.808 & 1.484 & 4482.1 & 1.067 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\end{longtable}
+\endgroup

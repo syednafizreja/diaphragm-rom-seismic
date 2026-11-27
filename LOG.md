@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-27, Engineering Structures manuscript
+
+Drafted `paper/main.tex` and `paper/refs.bib` from the locked NLTHA record and compiled `paper/main.pdf` with Tectonic. Drift columns are storey drift ratios in percent. The 0.05 strain fence rejects a step. On dual_L4_3s at 0.35 g the cracked and w-lock medians agree at about +17% on the six shared records. The X-strut factor used in the building is 1.1274. The printed CalculiX files were not rerun. The README still says Part C is not started.
+
 ## 2026-11-27, scaled suite, regularized fibers, and the retried matrix
 
 Replaced the pinned scale factors with one log-MSE factor per record, then one suite factor 1.1956596614672619. DBE factors are 0.811454 to 2.245325. MCE factors are 1.40 times those values, 1.136036 to 3.143455. Minimum mean Sa/Se is 0.9000 at both intensities. The later NRC HGE duplicate was replaced. NOR HGE remains on two different events. The wall base and the column ends are displacement-based fiber hinges. The clear span and the upper wall storeys are elastic. Concrete is Concrete01 with a parallel 1e-4 Ec floor and a strain fence at 0.05. The transient uses UmfPack, HHT 0.9, Newton line search, and a 0.02 s step. A rigid floor that fails Arpack uses the full generalized eigen solver. The first 605-run pass took 3331.1 s and converged 500. The retry of the failed keys took 481.8 s. The journal now has 577 of 605 converged. The worst converged core strain is -0.049971619 and the largest steel strain is 0.049729696. The ductility-adjusted two-DOF CQC law has R^2 0.6844116049263452 and RMSE 12.872145252708147 on n 44. Wrote the seven figures, the graphical abstract, the five tables, the facts lock and the SHA-256 list. The engine smoke reads the matrix. The printed CalculiX files were not rerun. The README still says Part C is not started.
