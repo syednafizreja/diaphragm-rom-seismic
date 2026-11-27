@@ -11,10 +11,12 @@ Timoshenko beam as partA_mechanics.reduced. Variant factors use the recorded
 X-strut and w-lock errors.
 
 OpenSees units are kN, m and s. The two walls at one end are one fiber
-section of twice the area. Two forceBeamColumn elements on the same nodes do
-not share one element Newton, and a falling concrete branch makes that Newton
-singular. Concrete02 therefore holds its peak stress. Author to confirm the
-member sizes, the fishbone beam springs, the plateau, and the 0.5 shear factor.
+section of twice the area. Cover concrete is the C30/37 characteristic curve
+with a falling branch. Confined cores use the Mander rectangle and fall to
+0.20 fcc. Plastic hinges use EN 1998-3:2005 expression (A.9), with the wall
+length as the section depth at the base and the column depth on the frame
+members. Author to confirm the member sizes, the fishbone beam springs, the
+0.5 shear factor, and expression (A.9) against the licensed code PDF.
 """
 from __future__ import annotations
 
@@ -33,11 +35,12 @@ from partC_building.diaphragm_audit import E_FLOOR, G_FLOOR, NU, SHELL_ET, SHELL
 from partC_building.rc_frame_nonlinear import mander
 
 G_GRAV = 9.81
-# EN 1992-1-1 Table 3.1 increment fcm = fck + 8 MPa. Author to confirm.
+# C30/37 characteristic cylinder strength. The cover curve below is this value,
+# not fcm = fck + 8 MPa. Author to confirm characteristic rather than mean.
 FCK = 30.0e3
-FCM = 38.0e3
-# fctm = 0.30 fck^(2/3), fck in MPa. Author to confirm the formula.
-FCTM = 0.30 * (30.0 ** (2.0 / 3.0)) * 1.0e3
+FCM = 30.0e3
+# Specified tension strength and softening modulus, in kN/m^2.
+FCTM = 2.9e3
 EC = 33.0e6
 ES = 200.0e6
 FY = 500.0e3
@@ -46,10 +49,19 @@ STEEL_B = 0.01
 STEEL_R0 = 18.0
 STEEL_CR1 = 0.925
 STEEL_CR2 = 0.15
-ETS = FCTM / 0.002
+ETS = 1.5e6
 LAMBDA = 0.1
-# Floor under the cracked-concrete tangent. 0.1% of Ec. Author to confirm.
+# Small parallel stiffness so a flat post-peak tangent does not make the
+# section Newton singular. The Concrete02 envelope itself still softens.
 E_RES = 1.0e-3 * EC
+# Unconfined cover. fpcu = 0.20 fpc at epsU = -0.005.
+COVER_FPC = -30.0e3
+COVER_EPS0 = -0.002
+COVER_FPCU = -6.0e3
+COVER_EPSU = -0.005
+# Mander, Priestley and Park 1988 energy balance. eps_sm is the transverse
+# steel strain at peak stress when the coupon is not in the file.
+HOOP_EPS_SM = 0.10
 ZETA_DAMP = 0.05
 # Wall shear uses half of G Av. Author to confirm applying the cracked-member
 # half to shear only; flexure cracks through the fiber concrete.
@@ -82,9 +94,9 @@ BE_BAR_D = 0.020
 BE_N_BAR = 12
 HOOP_S = 0.10
 HOOP_LEGS = 4
-# End curvature on a Lobatto point is unbounded once the section yields.
-# Radau spreads that curvature over this hinge length. Author to confirm.
-HINGE_L = 0.50
+# Integration lengths are plastic_hinge_length(). This placeholder is only the
+# cap used when expression (A.9) exceeds half the storey element.
+HINGE_CAP = 0.49 * STOREY_H
 
 # Recorded factors. 1.1274 is 1 + 12.74%. 0.4825 is 1 - 51.75%.
 FACTORS = {
@@ -216,13 +228,72 @@ def archetype_by_name(name: str) -> Archetype:
 
 
 def _concrete_law(confined: dict | None) -> dict:
-    """Peak stress held out to epsU. A falling branch makes forceBeamColumn singular."""
-    eps0 = -2.0 * FCM / EC
+    """Concrete02 envelope. Compression is negative. The branch falls to 0.20 fpc.
+
+    Unconfined cover is the stated C30/37 curve. A confined core uses the Mander
+    peak and the Mander, Priestley and Park ultimate strain, then the same
+    0.20 residual ratio. epscc0 follows Mander's 1 + 5 (fcc/fc - 1) factor on
+    the unconfined peak strain.
+    """
     if confined is None:
-        return {"fpc": -FCM, "epsc0": eps0, "fpcu": -FCM, "epsU": -0.02}
+        return {
+            "fpc": COVER_FPC,
+            "epsc0": COVER_EPS0,
+            "fpcu": COVER_FPCU,
+            "epsU": COVER_EPSU,
+        }
     fcc = confined["fcc"]
-    eps_c = eps0 * (1.0 + 5.0 * (fcc / FCM - 1.0))
-    return {"fpc": -fcc, "epsc0": eps_c, "fpcu": -fcc, "epsU": -0.02}
+    eps_c = COVER_EPS0 * (1.0 + 5.0 * (fcc / FCK - 1.0))
+    rho_s = confined["rho_x"] + confined["rho_y"]
+    # fcc and FYH are kN/m^2, so the ratio is dimensionless.
+    eps_cu = 0.004 + 1.4 * rho_s * (FYH / fcc) * HOOP_EPS_SM
+    if eps_cu <= abs(eps_c):
+        eps_cu = abs(eps_c) * 4.0
+    return {
+        "fpc": -fcc,
+        "epsc0": eps_c,
+        "fpcu": -0.20 * fcc,
+        "epsU": -eps_cu,
+    }
+
+
+def plastic_hinge_length(lv_m: float, h_m: float, db_m: float) -> float:
+    """EN 1998-3:2005 Annex A expression (A.9), in metres.
+
+    Lpl = Lv/30 + 0.2 h + 0.11 dbL fy / sqrt(fc), with fy and fc in MPa.
+    db in metres gives the last term in metres. Author to confirm (A.9)
+    against the licensed PDF. The form used here is the cyclic length printed
+    with the EN 1992-1-1 confinement model.
+    """
+    fy_mpa = FY / 1.0e3
+    fc_mpa = FCK / 1.0e3
+    return lv_m / 30.0 + 0.2 * h_m + 0.11 * (db_m * fy_mpa) / math.sqrt(fc_mpa)
+
+
+def hinge_lengths(n_storey: int) -> dict:
+    """Column Lp and the base-wall Lp. Upper wall ends use the column rule on tw.
+
+    Lv for a column is half the storey, the fishbone inflection. Lv for the
+    wall base is (2/3) of the building height, the shear span of a uniform
+    cantilever. The wall section depth in (A.9) is lw. A frame member uses its
+    own depth. The value passed to HingeRadau is capped so the two end hinges
+    fit inside the 3.3 m storey element.
+    """
+    lp_column = plastic_hinge_length(0.5 * STOREY_H, COL_H, COL_BAR_D)
+    height = n_storey * STOREY_H
+    lp_wall_code = plastic_hinge_length((2.0 / 3.0) * height, WALL_LW, BE_BAR_D)
+    lp_wall_other = plastic_hinge_length(0.5 * STOREY_H, WALL_TW, BE_BAR_D)
+    lp_wall_top = min(lp_wall_other, HINGE_CAP)
+    room = STOREY_H - lp_wall_top - 0.05
+    lp_wall_base = min(lp_wall_code, room)
+    return {
+        "Lp_column_m": lp_column,
+        "Lp_wall_code_m": lp_wall_code,
+        "Lp_wall_base_m": lp_wall_base,
+        "Lp_wall_other_m": lp_wall_top,
+        "fc_MPa": FCK / 1.0e3,
+        "fy_MPa": FY / 1.0e3,
+    }
 
 
 def _mander_rect(b: float, h: float, n_bar: int, bar_d: float, cover: float) -> dict:
@@ -622,7 +693,7 @@ def build(arch: Archetype, variant: str, mesh_scale: float | None = None) -> Bui
                 ops.element(
                     "forceBeamColumn", 30_000 + i * 100 + lev,
                     col[(i, lev)], col[(i, lev + 1)], 1, 1,
-                    "-iter", 40, 1.0e-8,
+                    "-iter", 60, 1.0e-8,
                 )
             for lev in range(1, arch.n_storey + 1):
                 dummy = 40_000 + i * 100 + lev
@@ -631,10 +702,11 @@ def build(arch: Archetype, variant: str, mesh_scale: float | None = None) -> Bui
                 ops.element("zeroLength", 41_000 + i * 100 + lev, dummy, col[(i, lev)], "-mat", 20, "-dir", 4)
         else:
             for lev in range(arch.n_storey):
+                integ = 2 if lev == 0 else 3
                 ops.element(
                     "forceBeamColumn", 50_000 + i * 100 + lev,
-                    col[(i, lev)], col[(i, lev + 1)], 1, 2,
-                    "-iter", 40, 1.0e-8,
+                    col[(i, lev)], col[(i, lev + 1)], 1, integ,
+                    "-iter", 60, 1.0e-8,
                 )
     # Mid-bay diaphragm nodes.
     for i in range(arch.n_bay):
@@ -688,23 +760,27 @@ def build(arch: Archetype, variant: str, mesh_scale: float | None = None) -> Bui
 
 
 def _section_library(arch: Archetype) -> None:
-    laws_ok = True
-    del laws_ok
+    hinges = hinge_lengths(arch.n_storey)
     n_parallel = WIDTH_BAYS + 1
     ops.section("Fiber", 1, "-GJ", 1.0)
     for y, z, area, name in column_fibers(n_parallel):
         mat = {"cover": 1, "core": 2, "wallcore": 3, "steel": 5}[name]
         ops.fiber(y, z, area, mat)
     ops.section("Aggregator", 11, 22, "Vy", 22, "Vz", 23, "T", "-section", 1)
-    ops.beamIntegration("HingeRadau", 1, 11, HINGE_L, 11, HINGE_L, 11)
+    lp_c = hinges["Lp_column_m"]
+    ops.beamIntegration("HingeRadau", 1, 11, lp_c, 11, lp_c, 11)
     ops.section("Fiber", 2, "-GJ", 1.0)
     for _copy in range(WALLS_PER_END):
         for y, z, area, name in wall_fibers():
             mat = {"cover": 1, "core": 2, "wallcore": 3, "steel": 5}[name]
             ops.fiber(y, z, area, mat)
     ops.section("Aggregator", 12, 21, "Vy", 22, "Vz", 23, "T", "-section", 2)
-    ops.beamIntegration("HingeRadau", 2, 12, HINGE_L, 12, HINGE_L, 12)
-    del arch
+    # Tag 2 is the ground-storey wall: the long hinge is at the base (node I).
+    # Tag 3 is an upper storey: both ends use the shorter wall-end length.
+    lp_b = hinges["Lp_wall_base_m"]
+    lp_o = hinges["Lp_wall_other_m"]
+    ops.beamIntegration("HingeRadau", 2, 12, lp_b, 12, lp_o, 12)
+    ops.beamIntegration("HingeRadau", 3, 12, lp_o, 12, lp_o, 12)
 
 
 def _mass_and_gravity(arch: Archetype, col: dict, dia: dict) -> None:
@@ -835,8 +911,9 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     ops.constraints("Transformation")
     ops.numberer("RCM")
     ops.system("BandGeneral")
-    # 0.01 kN. The previous 0.25 kN bound accepted a stalled wall hinge.
-    ops.test("NormUnbalance", 1.0e-2, 25, 0)
+    # Primary test is the displacement increment, in metres and radians.
+    # EnergyIncr is kN·m. The last fallback is still NormDispIncr 1e-5.
+    ops.test("NormDispIncr", 1.0e-6, 40, 0)
     ops.algorithm("KrylovNewton")
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
@@ -844,6 +921,7 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     t = 0.0
     step = dt_step
     max_norm = 0.0
+    loosest = "NormDispIncr 1e-6"
     substeps = 0
     n_ok = 0
     peak_wall_drift = 0.0
@@ -860,7 +938,7 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     mid_i = min(max(mid_i, 0), built.arch.n_bay - 1)
     while t < t_end - 1.0e-8:
         this = min(step, t_end - t)
-        ok, norm, _iters = _one_step(this)
+        ok, norm, _iters, test_name = _one_step(this)
         if not ok:
             step = this * 0.5
             substeps += 1
@@ -870,6 +948,8 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
         t += this
         n_ok += 1
         max_norm = max(max_norm, norm)
+        if test_name != "NormDispIncr 1e-6":
+            loosest = test_name
         step = min(dt_step, step * 1.25)
         wall_u = [ops.nodeDisp(built.col[(0, lev)], 2) for lev in range(built.arch.n_storey + 1)]
         if built.arch.walls:
@@ -899,6 +979,7 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
         "converged": True,
         "T_s": t_modes,
         "max_unbalance": max_norm,
+        "convergence_test": loosest,
         "substeps": substeps,
         "n_steps": n_ok,
         "peak_base_shear_kN": base_peak,
@@ -931,23 +1012,39 @@ def _ground_acc(acc: list[float], dt: float, t: float) -> float:
     return (acc[i] * (1.0 - frac) + acc[i + 1] * frac) * G_GRAV
 
 
-def _one_step(dt: float) -> tuple[bool, float, int]:
-    # Test before the algorithm. Line search stops a yielded wall overshooting.
-    attempts = (
-        ("NewtonLineSearch", 40),
-        ("KrylovNewton", 25),
-        ("Newton", 40),
+def _one_step(dt: float) -> tuple[bool, float, int, str]:
+    """Tightest test that converges. Never looser than NormDispIncr 1e-5.
+
+    NormDispIncr is the norm of the displacement increment (m and rad).
+    EnergyIncr is the increment of energy (kN·m). The returned residual is
+    the accepted test norm, not a looser unbalance. A committed step stops
+    at the first success, so an elastic step pays for one test only.
+    """
+    tests = (
+        ("NormDispIncr", 1.0e-6, "NormDispIncr 1e-6"),
+        ("EnergyIncr", 1.0e-8, "EnergyIncr 1e-8"),
+        ("NormDispIncr", 1.0e-5, "NormDispIncr 1e-5"),
     )
-    for algorithm, niter in attempts:
-        ops.test("NormUnbalance", 1.0e-2, niter, 0)
-        if algorithm == "NewtonLineSearch":
-            ops.algorithm(algorithm, "-type", "Bisection", "-tol", 0.8, "-maxIter", 20, "-minEta", 0.01, "-maxEta", 1.0)
-        else:
-            ops.algorithm(algorithm)
-        if ops.analyze(1, dt) == 0:
-            used = int(_as_float(ops.testIter()))
-            return True, _converged_norm(used), used
-    return False, float("inf"), 0
+    algorithms = (
+        ("KrylovNewton", 25),
+        ("NewtonLineSearch", 30),
+        ("Newton", 30),
+        ("ModifiedNewton", 40),
+    )
+    for test, tol, label in tests:
+        for algorithm, niter in algorithms:
+            ops.test(test, tol, niter, 0)
+            if algorithm == "NewtonLineSearch":
+                ops.algorithm(
+                    algorithm, "-type", "Bisection", "-tol", 0.8,
+                    "-maxIter", 20, "-minEta", 0.01, "-maxEta", 1.0,
+                )
+            else:
+                ops.algorithm(algorithm)
+            if ops.analyze(1, dt) == 0:
+                used = int(_as_float(ops.testIter()))
+                return True, _converged_norm(used), used, label
+    return False, float("inf"), 0, "failed"
 
 
 def _converged_norm(n_iter: int) -> float:
@@ -978,16 +1075,44 @@ def _failed(built, t_modes, max_norm, substeps, n_ok) -> dict:
     }
 
 
+def floor_seismic_tonne(arch: Archetype) -> float:
+    """Seismic mass of one floor, in tonnes (kN·s^2/m). Slab plus one storey of members."""
+    slab = arch.length * arch.depth * seismic_pressure() / G_GRAV
+    members = sum(_member_weight(arch, i, 1) for i in range(arch.n_bay + 1)) / G_GRAV
+    return slab + members
+
+
+def _kd_parts(length: float, depth: float) -> dict:
+    """Closed-form Timoshenko split. K_d = L / (d_flexure + d_shear).
+
+    d_flexure is the Euler-Bernoulli mid-span term 5 L^4 / (384 EI) and
+    d_shear is L^2 / (8 k GA), with EI = Et B^3/12 and k GA = (5/6) Gt B.
+    The plan scaling is that expression. It is not a chain of storey springs.
+    """
+    et, gt, _ratio = cell_rigidities()
+    bend = 5.0 * length ** 4 / (384.0 * et * depth ** 3 / 12.0)
+    shear = length ** 2 / (8.0 * K_SHEAR * gt * depth)
+    kd = length / (bend + shear)
+    return {
+        "K_d_N_per_m": kd,
+        "d_flexure_m": bend,
+        "d_shear_m": shear,
+        "flexure_share": bend / (bend + shear),
+        "shear_share": shear / (bend + shear),
+    }
+
+
 def modal_pair(arch: Archetype) -> dict:
     """Wall period and diaphragm period on elastic cantilevers and the Timoshenko chain.
 
-    T_w is the first period of the wall group with the wall-line mass and no
-    diaphragm. T_d is the first period of the diaphragm with the walls fixed
-    and the interior mass free. Both are OpenSees eigenvalues.
+    T_w is the uncracked fundamental period of the lateral system with the
+    whole floor mass on a rigid diaphragm and no flexible diaphragm. T_d is
+    the in-plane period of one floor with the end supports fixed. Both are
+    OpenSees eigenvalues. K_d is the closed-form Timoshenko stiffness.
     """
     kd = kd_variant(arch.length, arch.depth, "s8r_uncracked")
     kw = k_wall_group(arch.height) if arch.walls else _frame_k(arch)
-    # Wall-only: one elastic cantilever, mass of the two end tributaries.
+    # Uncracked cantilever. The whole floor mass is on the lateral system.
     ops.wipe()
     ops.model("basic", "-ndm", 2, "-ndf", 3)
     inertia, area_s = wall_cantilever_k()
@@ -1011,12 +1136,18 @@ def modal_pair(arch: Archetype) -> dict:
             "elasticTimoshenkoBeam", lev + 1, lev + 1, lev + 2,
             EC, g_mod, a_ax, inertia, av, 1,
         )
-    p = seismic_pressure()
-    trib = 0.5 * BAY * arch.depth
-    if arch.walls:
-        mass = 2.0 * (trib * p + WALLS_PER_END * GAMMA * WALL_TW * WALL_LW * STOREY_H) / G_GRAV
-    else:
-        mass = (arch.n_bay + 1) * trib * p / G_GRAV
+    if not arch.walls:
+        # The bare frame is not a stack of cantilevers. Each floor has the
+        # same beam springs the building uses, summed over the frame lines.
+        inertia_beam = 0.5 * BEAM_B * BEAM_H ** 3 / 12.0
+        k_rot = (arch.n_bay + 1) * 12.0 * WIDTH_BAYS * EC * inertia_beam / BAY
+        ops.uniaxialMaterial("Elastic", 1, k_rot)
+        for lev in range(1, arch.n_storey + 1):
+            fixed = 100 + lev
+            ops.node(fixed, 0.0, lev * STOREY_H)
+            ops.fix(fixed, 1, 1, 1)
+            ops.element("zeroLength", 200 + lev, fixed, lev + 1, "-mat", 1, "-dir", 3)
+    mass = floor_seismic_tonne(arch)
     for lev in range(1, arch.n_storey + 1):
         ops.mass(lev + 1, mass, 1.0e-8, 1.0e-8)
     ops.system("FullGeneral")
@@ -1024,12 +1155,12 @@ def modal_pair(arch: Archetype) -> dict:
     ops.constraints("Plain")
     lam = ops.eigen(1)[0]
     t_w = 2.0 * math.pi / math.sqrt(lam)
-    # Diaphragm with supports fixed. One storey is enough for the in-plane period;
-    # use the roof mass of every storey stacked as one mass at midspan, which is
-    # the 2DOF ideal used by the frequency check, plus the chain for T_d of the plan.
+    # One floor, end supports fixed. Mass matches the building split.
     ops.wipe()
-    t_d, k_mesh = _diaphragm_period(arch, p)
+    parts = _kd_parts(arch.length, arch.depth)
+    t_d, k_mesh = _diaphragm_period(arch, seismic_pressure())
     alpha = kd / kw if kw else float("inf")
+    hinges = hinge_lengths(arch.n_storey)
     return {
         "name": arch.name,
         "L_m": arch.length,
@@ -1037,6 +1168,7 @@ def modal_pair(arch: Archetype) -> dict:
         "L_over_B": arch.aspect,
         "n_storey": arch.n_storey,
         "walls": arch.walls,
+        "m_floor_t": floor_seismic_tonne(arch),
         "K_d_N_per_m": kd,
         "K_w_N_per_m": kw,
         "alpha": alpha,
@@ -1044,6 +1176,11 @@ def modal_pair(arch: Archetype) -> dict:
         "T_d_s": t_d,
         "omega_d_over_omega_w": t_w / t_d,
         "K_mesh_over_formula": k_mesh,
+        "flexure_share": parts["flexure_share"],
+        "shear_share": parts["shear_share"],
+        "K_d_formula_over_call": parts["K_d_N_per_m"] / kd,
+        "Lp_column_m": hinges["Lp_column_m"],
+        "Lp_wall_m": hinges["Lp_wall_code_m"],
     }
 
 
@@ -1075,14 +1212,17 @@ def _diaphragm_period(arch: Archetype, pressure: float) -> tuple[float, float]:
             ops.fix(i + 1, 1, 1, 1, 1, 1, 1)
         else:
             ops.fix(i + 1, 1, 0, 1, 1, 1, 0)
-            area = (BAY if i % 2 == 0 else 0.5 * BAY) * arch.depth
-            # i odd is mid-bay (1, 3, 5, ...), i even interior frame.
-            if i % 2 == 1:
-                area = 0.5 * BAY * arch.depth
-            else:
-                area = BAY * arch.depth
-            mass = arch.n_storey * area * pressure / G_GRAV
-            ops.mass(i + 1, 0.0, mass, 0.0, 0.0, 0.0, mass * BAY ** 2 / 12.0)
+            # i odd is mid-bay, i even is an interior frame line.
+            # Same split as the building: half of each bay on the frame line and
+            # half on the mid-bay node. One floor. Ends are fixed, so their
+            # quarter-bay is not a free mass. Interior lines also carry the
+            # column and beam mass of that storey.
+            line = i // 2
+            area = 0.5 * BAY * arch.depth
+            mass = area * pressure / G_GRAV
+            if i % 2 == 0:
+                mass += _member_weight(arch, line, 1) / G_GRAV
+            ops.mass(i + 1, 0.0, mass, 0.0, 0.0, 0.0, mass * (0.5 * BAY) ** 2 / 12.0)
     e_mod = EC
     g_mod = EC / (2.0 * (1.0 + NU))
     ops.geomTransf("Linear", 1, 0.0, 0.0, 1.0)

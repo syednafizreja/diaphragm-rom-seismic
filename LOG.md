@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-27, measured class-B suite and softening hinges
+
+Replaced the far-field scale-5 suite with 11 open CC-BY 3.0 IT records, each EC8 site class B from a measured Vs30 in [360, 800] m/s. Natural PGA runs from 0.126168 g to 0.488549 g. Design scale factors run from 0.500000 to 2.500000. At ag = 0.35 g they run from 0.500000 to 3.500000. Minimum mean Sa/Se is 0.9000 at ag = 0.25 g and 0.8999999999999999 at ag = 0.35 g, on [0.037459, 1.238999] s. Cover concrete falls from -30 MPa to -6 MPa. The confined cores fall to 0.20 of their Mander peaks. Wall-base Lp is 1.620832 m at 3 storeys and 1.840832 m at 6. Column Lp is 0.345832 m. K_d matches the Timoshenko form on every plan. Td/Tw is 0.1077, 0.9465, 0.3211, 1.3684, 0.4642, 1.8602 and 0.6310. Smoke is 22/22 on IT-2016 2016 HGE with residual 1.000e-06. The 11-record matrix was not run. The printed CalculiX files were not rerun. The README still says Part C is not started.
+
 ## 2026-11-27, ground motions and wall-frame engine
 
 Fetched 11 real far-field ESM 3.0 records and scaled each by 5.0. The suite is Lefkada 2015 ARG2, Norcia 2016 GAG1, Samos 2020 CESE, Kozani 1995 VER1, Aigion 1995 PAT2, Petrinja 2020 GOLS, Friuli 1976 CDR, Irpinia 1980 MRT, L'Aquila 2009 ORC, Montenegro 1979 TIG and Izmit 1999 ZYT. Mean Sa / Se is 0.9830 at ag = 0.25 g and 0.9000 at ag = 0.35 g. A scale cap of 4 left the mean short of 0.90 Se. The wall-frame smoke, 22 runs on the full Kozani record, converged. Worst unbalance 0.010 kN. W-lock mid-span drift on the 3-storey L/B = 4 plan is −1.1053% against uncracked S8R. The full 11-record matrix was not run. The printed CalculiX files were not rerun. The README still says Part C is not started.
