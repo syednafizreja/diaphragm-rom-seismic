@@ -96,7 +96,9 @@ def main():
         "__init__.py",
         "coupling_regime.py",
         "diaphragm_audit.py",
+        "ground_motions.py",
         "rc_frame_nonlinear.py",
+        "wall_frame_nltha.py",
     }
     names_c = {path.name for path in (ROOT / "partC_building").iterdir() if path.name != "__pycache__"}
     if ".gitkeep" not in names_c or not names_c <= part_c:

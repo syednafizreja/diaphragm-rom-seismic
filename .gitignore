@@ -1,4 +1,5 @@
 __pycache__/
+data/ground_motions/candidates/
 *.pyc
 *.frd
 *.sta

@@ -5,6 +5,7 @@ repository. The record has 84. Does not call CalculiX or OpenSees. Does not
 write the prints, and does not read the floor page.
 check_nonlinear_frame.py is the OpenSees frame check. It is not one of the
 ten printed-record checks, and this suite does not run it.
+check_nltha_engine.py is the wall-frame pre-sweep. This suite does not run it.
 """
 from __future__ import annotations
 
@@ -52,7 +53,11 @@ def main():
     relative_links(problems)
     scripts = sorted(
         path for path in HERE.glob("check_*.py")
-        if path.name not in {Path(__file__).name, "check_nonlinear_frame.py"}
+        if path.name not in {
+            Path(__file__).name,
+            "check_nonlinear_frame.py",
+            "check_nltha_engine.py",
+        }
     )
     if len(scripts) != 10:
         problems.append(f"{len(scripts)} record checks, the README lists 10")

@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-11-27, ground motions and wall-frame engine
+
+Chunk P3-1 is in. Eleven real ESM 3.0 records are in `data/ground_motions/`, with `records_metadata.csv` and `results/gm_spectrum_check.json`. The design scale is 5.0 on every record. EN 1998-1 3.2.3.1.2 passes at 0.9830 for ag = 0.25 g on [0.024022, 1.424702] s, and at 0.9000 for ag = 0.35 g with the scale cap raised to 8. A cap of 4 did not clear 0.90 Se. The 11-record matrix is not run. That is Chunk P3-2.
+
+`partC_building/wall_frame_nltha.py` has the bare 3-storey frame and six dual wall-frame plans. `check_nltha_engine.py` exited 0, and it reran `check_suite.py` and `check_nonlinear_frame.py`. Smoke is 22/22 on Kozani 1995 VER1 HN2. The worst accepted unbalance is 0.010 kN. On the 3-storey L/B = 4 plan the w-lock mid-span drift is −1.1053% against uncracked S8R. Harmonic Sa error is 1.316e-05, the 2DOF period error is 6.286e-04, the wall yield error is 1.975e-03, and the static base-shear error is 1.421e-15. Alpha is 267.419, 0.258857, 1.53356, 0.0941504, 0.557777, 0.0431566 and 0.255674. The README row for Part C still says not started. The printed CalculiX files were not rerun.
+
 ## 2026-11-27, coupling sweep
 
 The repository is the continuum-versus-ROM audit plus the nonlinear frame. `coupling_regime.py` wrote `results/coupling_regime_sweep.csv` and `results/coupling_threshold.json`. alpha_crit is 0.04429227676355003. alpha_floor is 0.0007450520540906048. The largest 50% shift is 12.878585% at alpha 0.01. At alpha 0.1 it is 2.0446249%. The anchor band stays under 0.03%. Figures are `figures/fig1_rom_stiffness_error`, `fig2_rc_pushover_hysteresis` and `fig3_coupling_regime_map`. `partD_optimise` and `explorer` are deleted. The printed CalculiX files were not rerun. The bay-record wording in the README is unchanged below the new front, because the ten record checks still read it.

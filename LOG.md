@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-27, ground motions and wall-frame engine
+
+Fetched 11 real far-field ESM 3.0 records and scaled each by 5.0. The suite is Lefkada 2015 ARG2, Norcia 2016 GAG1, Samos 2020 CESE, Kozani 1995 VER1, Aigion 1995 PAT2, Petrinja 2020 GOLS, Friuli 1976 CDR, Irpinia 1980 MRT, L'Aquila 2009 ORC, Montenegro 1979 TIG and Izmit 1999 ZYT. Mean Sa / Se is 0.9830 at ag = 0.25 g and 0.9000 at ag = 0.35 g. A scale cap of 4 left the mean short of 0.90 Se. The wall-frame smoke, 22 runs on the full Kozani record, converged. Worst unbalance 0.010 kN. W-lock mid-span drift on the 3-storey L/B = 4 plan is −1.1053% against uncracked S8R. The full 11-record matrix was not run. The printed CalculiX files were not rerun. The README still says Part C is not started.
+
 ## 2026-11-27, coupling sweep
 
 Ran the OpenSees coupling sweep on the recorded frame. Ten ratios from 0.1 to 100, the anchors 66.558, 57.722 and 28.861, a rigid diaphragm, and eight ratios below 0.1 that bracket the 5% contour. alpha_crit is 0.04429227676355003 and alpha_floor is 0.0007450520540906048. A 50% error in K_d reaches 12.878585% at alpha 0.01 and 2.0446249% at alpha 0.1. On the anchors the same error is below 0.03%. Wrote the three figures. Removed `partD_optimise` and `explorer`. Dropped gmsh, meshio, cma and pymoo from `environment.yml`. The printed CalculiX files were not rerun.
