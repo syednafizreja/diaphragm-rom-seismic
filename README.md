@@ -12,7 +12,7 @@ The building multiplies uncracked diaphragm stiffness by the S8R stiffness ratio
 
 Seven fibre archetypes, one bare frame and six dual wall-frame plans, run under eleven ESM 3.0 Eurocode 8 site-class B records. The matrix is 605 analyses and 588 converge. On the four long plans the X-strut median mid-span drift error is +2.05% to +5.68%. The w-lock median is -8.00% to -27.04%. Cracked-shell error falls from +35.75% to +27.64% on dual_L4_3s and from +19.32% to +11.14% on dual_L2_3s. W-lock error moves from -21.45% to -18.12% on dual_L2_3s and deepens from -25.01% to -27.04% on dual_L4_3s and from -8.00% to -12.10% on dual_L4_6s. The ductility-adjusted two-degree-of-freedom CQC law has R^2 0.71535230005656 and RMSE 11.423719738844271 percentage points on 44 medians. The elastic suite-mean CQC R^2 is 0.5820184473962993. The paper rounds those fits to 0.715, 11.42 percentage points and 0.582.
 
-Part C is this wall-frame matrix. The manuscript is `paper/main.tex`. The facts lock is `paper/audit/FACTS.md`. The versioned archive DOI is still pending. The pages inside the bay record below keep the 20 Nov wording that the printed-record checks require.
+Part C is this wall-frame matrix. The manuscript is `paper/main.tex`. The facts lock is `paper/audit/FACTS.md`. The versioned archive is https://doi.org/10.5281/zenodo.24598960. The pages inside the bay record below keep the 20 Nov wording that the printed-record checks require.
 
 ## Result
 
@@ -377,14 +377,16 @@ Rungs 3 and 5 already exist in ShellBench. They are rerun when Part C is wired. 
 
 ## Citation
 
-There is no archived release and no DOI. Cite the code and the record as:
+The versioned archive is [10.5281/zenodo.24598960](https://doi.org/10.5281/zenodo.24598960). Cite the release as:
 
 ```bibtex
-@software{hasib2026shellfloors,
-  author = {Hasib, Syed Nafiz Reja},
-  title  = {One vault bay: in-plane stiffness, a diaphragm ratio, and gravity},
-  year   = {2026},
-  url    = {https://github.com/syednafizreja/seismic-shell-floor-design}
+@software{hasib2026diaphragmrom,
+  author  = {Hasib, Syed Nafiz Reja},
+  title   = {Diaphragm-ROM Seismic Benchmark and 605-Run NLTHA Dataset},
+  year    = {2026},
+  version = {1.0.0},
+  doi     = {10.5281/zenodo.24598960},
+  url     = {https://doi.org/10.5281/zenodo.24598960}
 }
 ```
 

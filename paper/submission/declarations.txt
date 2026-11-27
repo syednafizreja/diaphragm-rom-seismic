@@ -8,4 +8,4 @@ Funding
 This research did not receive any specific grant from funding agencies in the public, commercial or not-for-profit sectors.
 
 Data availability
-The analysis code, the ground-motion scale factors, the result tables and the figures are available at https://github.com/syednafizreja/diaphragm-rom-seismic. The versioned archive DOI is pending and is marked PENDING_ZENODO_DOI in the manuscript so that it can be replaced before upload.
+The analysis code, the ground-motion scale factors, the result tables and the figures are available at https://github.com/syednafizreja/diaphragm-rom-seismic. The versioned archive is https://doi.org/10.5281/zenodo.24598960.

@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-11-28, Zenodo DOI on the v1.0.0 archive
+
+GitHub release `v1.0.0` is published on `main` at 714addc. Zenodo archived it as https://doi.org/10.5281/zenodo.24598960 (record 24598960, concept 24598959). That DOI is in `paper/main.tex`, `paper/submission/declarations.txt`, `paper/submission/cover_letter.txt` and `README.md`. The tag does not contain this DOI edit. Tectonic compiled `paper/main.pdf` at 36 pages with no overfull box. The flat bundle `paper/submission/em_latex_source.zip` was rebuilt from the current Table 5, Figure 3 and Figure 5, compiled in a temporary folder at 36 pages, and that folder was deleted. Do not commit `results/nltha_matrix_retry.log` or `results/nltha_matrix_run.log`.
+
 ## 2026-11-28, labels cleared on the figures and on Table 5
 
 A look at `paper/submission/graphical_abstract.png` and at pages 27 to 36 of `paper/main.pdf` found three collisions. The page number 29 was printed through the 27.64% cell of Table 5, and the rule continued below the footer. The flat-plate label on Figure 3, `-2.94% K 1.03030303`, ran into the green bar. Figure 5 drew the 16th to 84th percentile whiskers through the top of the frame. Mid-span drift reaches 1.129% at 0.25 g and 2.838% at 0.35 g. Table 5 is now scaled to 0.86 of the line width. The last rule ends above the page number, and the cells were not edited. Bar labels sit 10 pt off the bar end on a white patch. Figure 5 takes its vertical limits from those percentiles. The graphical-abstract legend, the other axis titles, and Tables 1 and 4 do not collide. Tectonic compiled `paper/main.pdf` at 36 pages with no overfull box. The flat bundle in `paper/submission/em_latex_source.zip` was rebuilt and compiled the same way. Do not commit `results/nltha_matrix_retry.log` or `results/nltha_matrix_run.log`.

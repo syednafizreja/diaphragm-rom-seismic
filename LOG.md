@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-28, Zenodo DOI for the v1.0.0 archive
+
+Published GitHub release v1.0.0 on main. Zenodo minted https://doi.org/10.5281/zenodo.24598960. Replaced the pending archive line in the manuscript, the declarations, the cover letter and the README. Tectonic compiled `paper/main.pdf` at 36 pages. The flat Elsevier bundle was rebuilt and compiled the same way. The printed CalculiX files were not rerun.
+
 ## 2026-11-28, labels cleared on the figures and on Table 5
 
 The page number sat on the 27.64% cell of Table 5. The flat-plate annotation on Figure 3 ran into its bar. Figure 5 whiskers crossed the top of the frame, up to 1.129% mid-span drift at 0.25 g and 2.838% at 0.35 g. Table 5 is scaled to 0.86 of the line width. The bar labels are offset by 10 pt. Figure 5 limits now include the 16th and 84th percentiles. No cell value was changed. The graphical abstract and the other figures did not have overlapping axis labels. Tectonic compiled `paper/main.pdf`. The flat Elsevier bundle was rebuilt. The printed CalculiX files were not rerun.
