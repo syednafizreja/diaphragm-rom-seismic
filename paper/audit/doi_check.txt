@@ -1,0 +1,44 @@
+Crossref DOI check for paper/refs.bib
+Endpoint: https://api.crossref.org/works/<doi>
+Entries: 35
+
+FleischmanFarrow2001: OK HTTP 200 source=Crossref doi=10.1002/eqe.36 year bib=2001 api=issued:2001,published-print:2001,published-online:2001,published:2001 matched=issued,published-print,published-online,published author bib=fleischman api=fleischman title_ok=True
+Fleischman2002: OK HTTP 200 source=Crossref doi=10.1193/1.1490547 year bib=2002 api=issued:2002,published-print:2002,published-online:2002,published:2002 matched=issued,published-print,published-online,published author bib=fleischman api=fleischman title_ok=True
+Rodriguez2002: OK HTTP 200 source=Crossref doi=10.1002/eqe.149 year bib=2002 api=issued:2001,published-print:2002,published-online:2001,published:2001 matched=published-print author bib=rodriguez api=rodriguez title_ok=True
+Sadashiva2012: OK HTTP 200 source=Crossref doi=10.1002/eqe.1187 year bib=2012 api=issued:2012,published-print:2012,published-online:2012,published:2012 matched=issued,published-print,published-online,published author bib=sadashiva api=sadashiva title_ok=True
+Kunnath1991: OK HTTP 200 source=Crossref doi=10.1061/(ASCE)0733-9445(1991)117:4(1218) year bib=1991 api=issued:1991,published-print:1991,published:1991 matched=issued,published-print,published author bib=kunnath api=kunnath title_ok=True
+Panahshahi1991: OK HTTP 200 source=Crossref doi=10.14359/2720 year bib=1991 api=issued:1991,published-print:1991,published:1991 matched=issued,published-print,published author bib=panahshahi api=omitted title_ok=True crossref_author_list=empty landing_first=panahshahi
+TenaColunga1996: OK HTTP 200 source=Crossref doi=10.1061/(ASCE)0733-9445(1996)122:4(439) year bib=1996 api=issued:1996,published-print:1996,published:1996 matched=issued,published-print,published author bib=tena-colunga api=tena-colunga title_ok=True
+Mander1988: OK HTTP 200 source=Crossref doi=10.1061/(ASCE)0733-9445(1988)114:8(1804) year bib=1988 api=issued:1988,published-print:1988,published:1988 matched=issued,published-print,published author bib=mander api=mander title_ok=True
+Menegotto1973: no DOI. Hand check: Menegotto and Pinto, IABSE symposium, Lisbon, 1973. No DOI is printed on the symposium paper. Title, authors and year match the IABSE report citation used by the Menegotto-Pinto steel law.
+Filippou1983: no DOI. Hand check: Filippou, Popov and Bertero, UCB/EERC-83/19, Earthquake Engineering Research Center, University of California, Berkeley, 1983. The report number is the catalogue key. No DOI is assigned.
+Priestley2007: no DOI. Hand check: Priestley, Calvi and Kowalsky, Displacement-Based Seismic Design of Structures, IUSS Press, Pavia, 2007. The book predates a Crossref DOI.
+DerKiureghian1981: OK HTTP 200 source=Crossref doi=10.1002/eqe.4290090503 year bib=1981 api=issued:1981,published-print:1981,published-online:2006,published:1981 matched=issued,published-print,published author bib=der kiureghian api=kiureghian title_ok=True
+McKenna2011: OK HTTP 200 source=Crossref doi=10.1109/MCSE.2011.66 year bib=2011 api=issued:2011,published-print:2011,published:2011 matched=issued,published-print,published author bib=mckenna api=mckenna title_ok=True
+McKenna2010: OK HTTP 200 source=Crossref doi=10.1061/(ASCE)CP.1943-5487.0000002 year bib=2010 api=issued:2010,published-print:2010,published:2010 matched=issued,published-print,published author bib=mckenna api=mckenna title_ok=True
+Zhu2018: OK HTTP 200 source=Crossref doi=10.1016/j.softx.2017.10.009 year bib=2018 api=issued:2018,published-print:2018,published:2018 matched=issued,published-print,published author bib=zhu api=zhu title_ok=True
+ScottFenves2006: OK HTTP 200 source=Crossref doi=10.1061/(ASCE)0733-9445(2006)132:2(244) year bib=2006 api=issued:2006,published-print:2006,published:2006 matched=issued,published-print,published author bib=scott api=scott title_ok=True
+Spacone1996: OK HTTP 200 source=Crossref doi=10.1002/(SICI)1096-9845(199607)25:7<711::AID-EQE576>3.0.CO;2-9 year bib=1996 api=issued:1996,published-print:1996,published:1996 matched=issued,published-print,published author bib=spacone api=spacone title_ok=True
+Dhondt2004: OK HTTP 200 source=Crossref doi=10.1002/0470021217 year bib=2004 api=issued:2004,published-print:2004,published-online:2004,published:2004 matched=issued,published-print,published-online,published author bib=dhondt api=dhondt title_ok=True
+Hilber1977: OK HTTP 200 source=Crossref doi=10.1002/eqe.4290050306 year bib=1977 api=issued:1977,published-print:1977,published-online:2006,published:1977 matched=issued,published-print,published author bib=hilber api=hilber title_ok=True
+Nigam1969: OK HTTP 200 source=Crossref doi=10.1785/BSSA0590020909 year bib=1969 api=issued:1969,published-print:1969,published-online:1969,published:1969 matched=issued,published-print,published-online,published author bib=nigam api=nigam title_ok=True
+Luzi2016: OK HTTP 200 source=Crossref doi=10.1785/0220150278 year bib=2016 api=issued:2016,published-print:2016,published-online:2016,published:2016 matched=issued,published-print,published-online,published author bib=luzi api=luzi title_ok=True
+Mascandola2026: Crossref HTTP 404 (HTTP Error 404: Not Found); resolved on DataCite doi=10.13127/esm.3
+Mascandola2026: OK HTTP 200 source=DataCite doi=10.13127/esm.3 year bib=2026 api=issued:2026 matched=issued author bib=mascandola api=mascandola title_ok=True
+EN1998-1: no DOI. Hand check: EN 1998-1:2004, Eurocode 8 Part 1, European Committee for Standardization, Brussels. The standard is cited by its CEN number.
+EN1998-3: no DOI. Hand check: EN 1998-3:2005, Eurocode 8 Part 3, European Committee for Standardization, Brussels. The standard is cited by its CEN number.
+Kotronis2010: OK HTTP 200 source=Crossref doi=10.1080/19648189.2010.9693264 year bib=2010 api=issued:2010,published-print:2010,published-online:2011,published:2010 matched=issued,published-print,published author bib=kotronis api=kotronis title_ok=True
+Ismail2021: OK HTTP 200 source=Crossref doi=10.1016/j.engstruct.2021.112955 year bib=2021 api=issued:2021,published-print:2021,published:2021 matched=issued,published-print,published author bib=ismail api=ismail title_ok=True
+Whiteley2023: OK HTTP 200 source=Crossref doi=10.1016/j.istruc.2023.03.116 year bib=2023 api=issued:2023,published-print:2023,published:2023 matched=issued,published-print,published author bib=whiteley api=whiteley title_ok=True
+Oval2023: OK HTTP 200 source=Crossref doi=10.1016/j.istruc.2023.01.063 year bib=2023 api=issued:2023,published-print:2023,published:2023 matched=issued,published-print,published author bib=oval api=oval title_ok=True
+Chiang2022: OK HTTP 200 source=Crossref doi=10.1016/j.engstruct.2021.113514 year bib=2022 api=issued:2022,published-print:2022,published:2022 matched=issued,published-print,published author bib=chiang api=chiang title_ok=True
+Terazawa2023: OK HTTP 200 source=Crossref doi=10.1016/j.compstruc.2022.106914 year bib=2023 api=issued:2023,published-print:2023,published:2023 matched=issued,published-print,published author bib=terazawa api=terazawa title_ok=True
+Feickert2023: OK HTTP 200 source=Crossref doi=10.1007/s44150-023-00101-z year bib=2023 api=issued:2023,published-print:2024,published-online:2023,published:2023 matched=issued,published-online,published author bib=feickert api=feickert title_ok=True
+Ranaudo2021: OK HTTP 200 source=Crossref doi=10.2749/ghent.2021.2016 year bib=2021 api=issued:2021,published-print:2021,published:2021 matched=issued,published-print,published author bib=ranaudo api=ranaudo title_ok=True
+Marseglia2014: OK HTTP 200 source=Crossref doi=10.4028/www.scientific.net/KEM.628.185 year bib=2014 api=issued:2014,published-online:2014,published:2014 matched=issued,published-online,published author bib=marseglia api=marseglia title_ok=True
+Amir2024: OK HTTP 200 source=Crossref doi=10.1007/s00158-024-03824-9 year bib=2024 api=issued:2024,published-print:2024,published-online:2024,published:2024 matched=issued,published-print,published-online,published author bib=amir api=amir title_ok=True
+Wehner2025: OK HTTP 200 source=Crossref doi=10.1201/9781003658641-75 year bib=2025 api=issued:2025,published-print:2025,published:2025 matched=issued,published-print,published author bib=wehner api=wehner title_ok=True
+
+DOI entries: 30
+Verified 200 and matched: 30
+Problems: 0

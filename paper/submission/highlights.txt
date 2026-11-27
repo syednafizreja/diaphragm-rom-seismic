@@ -1,0 +1,5 @@
+Free S8R, beam and w-lock deflect 0.02018, 0.01743 and 0.00841 mm.
+X-strut factor 0.88699471 overpredicts drift by +2.05% to +5.68%.
+W-lock factor 2.39952438 underpredicts drift by -8.00% to -27.04%.
+Cracked error falls on two plans; w-lock deepens on two long plans.
+Ductility-adjusted CQC, n 44: R^2 0.715 and RMSE 11.42 points.

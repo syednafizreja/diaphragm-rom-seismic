@@ -87,10 +87,26 @@ def _save(fig: plt.Figure, path: Path) -> None:
     _strip_pdf_dates(path.with_suffix(".pdf"))
 
 
+def _blank_pdf_date(kind: bytes, inner: bytes) -> bytes:
+    # Keep the byte length. A shorter date moves every xref offset and XeTeX
+    # then refuses the file.
+    return b"/" + kind + b" (" + (b" " * len(inner)) + b")"
+
+
 def _strip_pdf_dates(path: Path) -> None:
     data = path.read_bytes()
-    cleaned = re.sub(rb"/CreationDate\s*\([^)]*\)", b"/CreationDate ()", data)
-    cleaned = re.sub(rb"/ModDate\s*\([^)]*\)", b"/ModDate ()", cleaned)
+    cleaned = re.sub(
+        rb"/(CreationDate)\s*\(([^)]*)\)",
+        lambda match: _blank_pdf_date(match.group(1), match.group(2)),
+        data,
+    )
+    cleaned = re.sub(
+        rb"/(ModDate)\s*\(([^)]*)\)",
+        lambda match: _blank_pdf_date(match.group(1), match.group(2)),
+        cleaned,
+    )
+    if len(cleaned) != len(data):
+        raise RuntimeError(f"date strip changed the length of {path.name}")
     if cleaned != data:
         path.write_bytes(cleaned)
 

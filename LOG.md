@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-28, manuscript sync and submission package
+
+Synced `paper/main.tex` to the S8R stiffness ratios 0.88699471 and 2.39952438, the three deflections 0.02018 mm, 0.01743 mm and 0.00841 mm, and the non-uniform shift from 0.25 g to 0.35 g. Cracked error falls on dual_L4_3s and dual_L2_3s. W-lock eases on dual_L2_3s and deepens on dual_L4_3s and dual_L4_6s. The ductility-adjusted CQC law remains R^2 0.71535230005656 and RMSE 11.423719738844271 on n 44. Elastic R^2 remains 0.5820184473962993. Tectonic compiled `paper/main.pdf`. Thirty reference DOIs were checked live. The README lead now states the finished benchmark, and the bay record required by the printed-record checks is unchanged. The submission files are in `paper/submission/`. The Zenodo DOI is still pending. check_suite.py, check_nonlinear_frame.py and check_nltha_engine.py exited 0. The printed CalculiX files were not rerun.
+
 ## 2026-11-28, corrected X-strut and w-lock stiffness
 
 Replaced the building multipliers 1.1274 and 0.4825 with the S8R stiffness ratios 0.88699471 and 2.39952438. The audit now names free S8R, w-locked S8R and the Timoshenko beam separately. K_wlock/K_Timoshenko stays 2.0725. Kept the 363 rigid, uncracked and cracked journal rows and reran the 242 ROM rows. 588 of 605 converged. The X-strut median mid-span drift error is positive and the w-lock median is negative on the four long plans. The ductility-adjusted two-DOF CQC law has R^2 0.71535230005656 and RMSE 11.423719738844271 on n 44. Elastic suite-mean CQC R^2 is 0.5820184473962993. alpha_crit stays 0.04429227676355003. At alpha 0.1 the w-lock shift is 2.2410056% and the X-strut shift is 0.29738673%. Rewrote the three repo figures, the seven publication figures, the graphical abstract, the five tables, the facts lock and the SHA-256 list. The three checks exited 0. `paper/main.tex` was not edited. The printed CalculiX files were not rerun. The README still says Part C is not started.

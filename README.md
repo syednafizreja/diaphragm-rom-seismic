@@ -1,10 +1,18 @@
 # diaphragm-rom-seismic
 
-Continuum-versus-ROM diaphragm stiffness audit, and nonlinear RC seismic frame coupling.
+CalculiX S8R diaphragm audit, and a finished OpenSeesPy nonlinear time-history benchmark on seven reinforced concrete archetypes.
 
 ## Question
 
-A shell floor is often replaced by a Timoshenko beam, an X-strut grid, or a rigid diaphragm. How far are those models from a CalculiX S8R continuum, and when does the difference change the storey shear in a ductile RC moment frame?
+A shell floor is often replaced by a Timoshenko beam, an X-strut grid, or a rigid diaphragm. How far are those models from a CalculiX S8R continuum, and when does that stiffness error change mid-span drift in a yielding reinforced concrete wall-frame?
+
+## Benchmark
+
+The building multiplies uncracked diaphragm stiffness by the S8R stiffness ratios. Free S8R on the 0.60 m rise deflects 0.02018 mm, the Timoshenko beam deflects 0.01743 mm, and w-locked S8R deflects 0.00841 mm. The 0.50 m X-strut ratio is 0.88699471. The w-lock ratio against free S8R is 2.39952438. The printed -51.75% remains the locked shell against the beam, and that stiffness ratio is 2.0725.
+
+Seven fibre archetypes, one bare frame and six dual wall-frame plans, run under eleven ESM 3.0 Eurocode 8 site-class B records. The matrix is 605 analyses and 588 converge. On the four long plans the X-strut median mid-span drift error is +2.05% to +5.68%. The w-lock median is -8.00% to -27.04%. Cracked-shell error falls from +35.75% to +27.64% on dual_L4_3s and from +19.32% to +11.14% on dual_L2_3s. W-lock error moves from -21.45% to -18.12% on dual_L2_3s and deepens from -25.01% to -27.04% on dual_L4_3s and from -8.00% to -12.10% on dual_L4_6s. The ductility-adjusted two-degree-of-freedom CQC law has R^2 0.71535230005656 and RMSE 11.423719738844271 percentage points on 44 medians. The elastic suite-mean CQC R^2 is 0.5820184473962993. The paper rounds those fits to 0.715, 11.42 percentage points and 0.582.
+
+Part C is this wall-frame matrix. The manuscript is `paper/main.tex`. The facts lock is `paper/audit/FACTS.md`. The versioned archive DOI is still pending. The pages inside the bay record below keep the 20 Nov wording that the printed-record checks require.
 
 ## Result
 
@@ -68,9 +76,10 @@ The `research` environment is shared with ShellBench. From this folder:
 $env:PYTHONPATH = "."
 python partE_validation/check_suite.py
 python partE_validation/check_nonlinear_frame.py
+python partE_validation/check_nltha_engine.py
 ```
 
-`check_suite.py` runs the ten printed-record checks. It does not call CalculiX or OpenSees, and it does not rewrite the prints. `check_nonlinear_frame.py` rebuilds the column section, the 20 kN elastic check and the periods, including every period in the coupling sweep. It reads the pushover, the cycles and the coupling drifts from `results/`. It does not rerun those pushovers.
+`check_suite.py` runs the ten printed-record checks. It does not call CalculiX or OpenSees, and it does not rewrite the prints. `check_nonlinear_frame.py` rebuilds the column section, the 20 kN elastic check and the periods, including every period in the coupling sweep. It reads the pushover, the cycles and the coupling drifts from `results/`. It does not rerun those pushovers. `check_nltha_engine.py` checks the wall-frame engine residuals and the smoke cases. It does not rerun the 605-analysis matrix.
 
 To rebuild the frame curves, the audit and the sweep:
 
@@ -86,7 +95,7 @@ The audit reads the printed CalculiX files. It does not rerun them. The frame sc
 
 ## Printed bay record
 
-The ten record checks still read the pages below. Several sentences there are the 20 Nov wording, including the folder rows that say Part C and Part D are not started. The layout section above is the current tree. H1 stays open.
+The ten record checks still read the bay record below. That record keeps its original folder rows and its original sentences. The layout section above is the current tree: Part C holds the wall-frame matrix. H1, the ribbed vault, stays open.
 
 <details>
 <summary>Bay record locked by the printed-record checks</summary>
