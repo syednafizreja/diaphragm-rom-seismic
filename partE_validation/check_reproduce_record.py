@@ -4,9 +4,11 @@ The printed columns agree exactly. The file also records a smaller unrounded
 difference, and that token has to stay in the README and the methods log.
 The rib thickness is the gravity print; the rib file rounds it to one decimal.
 The README keeps the generator in the record. The README row for Part C still
-says not started. partC_building may also hold the nonlinear frame engine.
-Part D contains only .gitkeep. The X-strut within 5 %, the building
-loop and NSGA-II stay out of the record. H1 stays open.
+says not started: that sentence is the locked bay-record table.
+partC_building may also hold the nonlinear frame and the coupling sweep.
+partD_optimise and explorer are not in this repository. The X-strut within
+5 %, the building loop and NSGA-II stay out of the bay-record sentence.
+H1 stays open.
 Does not call CalculiX, does not write either file, and does not read the floor page.
 """
 from __future__ import annotations
@@ -92,15 +94,17 @@ def main():
     part_c = {
         ".gitkeep",
         "__init__.py",
+        "coupling_regime.py",
         "diaphragm_audit.py",
         "rc_frame_nonlinear.py",
     }
     names_c = {path.name for path in (ROOT / "partC_building").iterdir() if path.name != "__pycache__"}
     if ".gitkeep" not in names_c or not names_c <= part_c:
         problems.append(f"partC_building holds {sorted(names_c - part_c) or 'no .gitkeep'}")
-    names_d = sorted(path.name for path in (ROOT / "partD_optimise").iterdir() if path.name != "__pycache__")
-    if names_d != [".gitkeep"]:
-        problems.append("partD_optimise is no longer only .gitkeep")
+    if (ROOT / "partD_optimise").exists():
+        problems.append("partD_optimise is back; the carbon search stays in ShellBench")
+    if (ROOT / "explorer").exists():
+        problems.append("explorer is back; it was an empty placeholder")
     if "The X-strut within 5 %, the building loop, NSGA-II" not in readme:
         problems.append("README no longer keeps the X-strut, the building loop and NSGA-II out of the record")
     if "None of these layouts closes H1" not in readme:

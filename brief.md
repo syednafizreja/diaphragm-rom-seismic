@@ -1,5 +1,7 @@
 # Project 1 (v3): Light enough, stiff enough
 
+Scope note. Whole-building carbon optimisation is not the work of this repository. That search is in ShellBench. The work here is the continuum-versus-ROM diaphragm stiffness audit and the nonlinear RC seismic frame coupling benchmark. The text below is the original brief, kept as the audit trail.
+
 Seismic-aware computational design of low-carbon shell floors for RC buildings
 
 Status: v3, 10 Nov 2026. Replaces v1 and v2. Nothing from v2 is dropped; v2 becomes Part A.

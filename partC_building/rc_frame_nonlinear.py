@@ -321,7 +321,7 @@ def _materials() -> None:
     _ops_section(3, "beam500", 4, 1, 5, 8)
 
 
-def build(case: str) -> Building:
+def build(case: str, kd_n_per_m: float | None = None) -> Building:
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
     _materials()
@@ -379,7 +379,7 @@ def build(case: str) -> Building:
                 for ax in AXES[1:]:
                     ops.equalDOF(master, line.nodes[(ax, lev)], 1)
 
-    kd = coupling_kd(case, BAY)
+    kd = coupling_kd(case, BAY) if kd_n_per_m is None else float(kd_n_per_m)
     kd_kn = 0.0 if math.isinf(kd) else kd / 1000.0
     if case != "rigid":
         ops.uniaxialMaterial("Elastic", 50, kd_kn)
@@ -625,8 +625,8 @@ def displace_to(building: Building, target: float, step: float, ref_total: float
     return True
 
 
-def _prepare(case: str) -> tuple[Building, list[list[float]], list[tuple[float, int]]]:
-    building = build(case)
+def _prepare(case: str, kd_n_per_m: float | None = None) -> tuple[Building, list[list[float]], list[tuple[float, int]]]:
+    building = build(case, kd_n_per_m)
     _gravity(building)
     modes = _periods()
     u0 = _u0(building)

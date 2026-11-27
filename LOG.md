@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-27, coupling sweep
+
+Ran the OpenSees coupling sweep on the recorded frame. Ten ratios from 0.1 to 100, the anchors 66.558, 57.722 and 28.861, a rigid diaphragm, and eight ratios below 0.1 that bracket the 5% contour. alpha_crit is 0.04429227676355003 and alpha_floor is 0.0007450520540906048. A 50% error in K_d reaches 12.878585% at alpha 0.01 and 2.0446249% at alpha 0.1. On the anchors the same error is below 0.03%. Wrote the three figures. Removed `partD_optimise` and `explorer`. Dropped gmsh, meshio, cma and pymoo from `environment.yml`. The printed CalculiX files were not rerun.
+
 ## 2026-11-27
 
 Added the diaphragm stiffness audit and the OpenSees nonlinear frame on the recorded smooth rise 0.60 m cell. Nine of eleven rung-4 rows stay outside 5 %. The w-lock rise stays a separate fail at 51.75 %. The X-strut stays at +9.83 % and +12.74 %. On the 6.6 m bay the naive, S8R and cracked stiffnesses are 7.820418e9, 6.782103e9 and 3.391051e9 N/m, and alpha is 66.558, 57.722 and 28.861. T1 after gravity is 0.76052423 s, 0.76054035 s, 0.76054281 s and 0.76056134 s. The pushover peaks near 2047.1 kN and stops at roof drift 0.0104 on the 0.80 peak rule. Ductility is 2.34. At roof drift 0.01 the interior frame takes 0.366 of the base shear and each edge takes 0.317. Diaphragm flexibility moves that interior share by less than 0.0014 percentage points. Cyclic analysis completed ±0.25 %, ±0.50 % and ±1.0 %. The ±1.5 % reversal did not finish. The ±1.0 % secant is 0.284 of the first-cycle secant. The yield-moment relative error is 1.043e-4 and the elastic base-shear relative error is 2.457e-9. The README still says Part C is not started. Part D is still only .gitkeep. The printed CalculiX files were not rerun.

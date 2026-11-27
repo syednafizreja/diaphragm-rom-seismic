@@ -1,3 +1,96 @@
+# diaphragm-rom-seismic
+
+Continuum-versus-ROM diaphragm stiffness audit, and nonlinear RC seismic frame coupling.
+
+## Question
+
+A shell floor is often replaced by a Timoshenko beam, an X-strut grid, or a rigid diaphragm. How far are those models from a CalculiX S8R continuum, and when does the difference change the storey shear in a ductile RC moment frame?
+
+## Result
+
+On the recorded bays the reduced diaphragm misses the S8R stiffness by up to 51.75%. Nine of the eleven rung-4 rows are outside 5%. The X-strut panels are +9.83% and +12.74%. The w-lock rise, with out-of-plane displacement fixed, is -51.75%. Those three percentages are the printed errors in [results/diaphragm_stiffness_audit.csv](results/diaphragm_stiffness_audit.csv).
+
+The frame does not feel that error at the stiffness of this floor. Three anchor frames on two 6.6 m bays, with the recorded smooth rise 0.60 m cell, sit at alpha = K_d / K_f of 66.558, 57.722 and 28.861. Halving K_d there changes the interior-frame shear share, or the peak interstorey drift, by 0.01329228%, 0.015275881% and 0.02977328%. The rigid case is the same curve. This is the rigid-diaphragm plateau.
+
+A spring of 0.50 K_d exceeds a 5% shift only between alpha_floor = 0.0007450520540906048 and alpha_crit = 0.04429227676355003. The largest shift in the sweep is 12.878585% at alpha = 0.01 (interior share -12.837728%, peak storey drift -12.878585%, both at 1% roof drift). At the bottom of the ten-point grid, alpha = 0.1, the same 50% error is 2.0446249%. The w-lock factor, 0.4825 K_d, is 2.2019914% there, and the X-strut factor, 1.1274 K_d, is 0.290124%. Above alpha_crit the shift keeps falling. An elongated plan or a stiff perimeter bay can enter the band. This moment frame, at alpha 29 to 67, does not.
+
+The threshold is the upper log interpolation in [results/coupling_threshold.json](results/coupling_threshold.json). The points are in [results/coupling_regime_sweep.csv](results/coupling_regime_sweep.csv).
+
+## Verified numbers
+
+<table>
+<tr><th>Check</th><th>Value</th><th>File</th></tr>
+<tr><td>Rung-4 rows outside 5%</td><td>9 of 11</td><td>results/diaphragm_stiffness_audit.csv</td></tr>
+<tr><td>X-strut panel error</td><td>+9.83% and +12.74%</td><td>results/diaphragm_stiffness_audit.csv</td></tr>
+<tr><td>w-lock rise</td><td>-51.75%</td><td>results/diaphragm_stiffness_audit.csv</td></tr>
+<tr><td>Anchor alpha, naive / S8R / cracked</td><td>66.558, 57.722, 28.861</td><td>results/coupling_threshold.json</td></tr>
+<tr><td>alpha_crit, alpha_floor</td><td>0.04429227676355003, 0.0007450520540906048</td><td>results/coupling_threshold.json</td></tr>
+<tr><td>Largest 50% shift, at alpha 0.01</td><td>12.878585%</td><td>results/coupling_threshold.json</td></tr>
+<tr><td>50% shift at alpha 0.1</td><td>2.0446249%</td><td>results/coupling_threshold.json</td></tr>
+<tr><td>T1 after gravity, rigid</td><td>0.76052423 s</td><td>results/modal_summary.csv</td></tr>
+<tr><td>Pushover peak, rigid</td><td>2047.08 kN, then 80% of that peak at roof drift 0.0104</td><td>results/pushover_metrics.json</td></tr>
+<tr><td>Global ductility, rigid</td><td>2.345</td><td>results/pushover_metrics.json</td></tr>
+<tr><td>Secant at +/-1.0% over the +/-0.25% secant, rigid</td><td>0.284</td><td>results/cyclic_energy.csv</td></tr>
+<tr><td>Completed-loop energy, rigid, +/-0.25%, +/-0.50%, +/-1.0%</td><td>10.232, 59.398, 318.218 kN m</td><td>results/cyclic_energy.csv</td></tr>
+<tr><td>Column yield-moment relative error</td><td>1.043e-4</td><td>results/pushover_metrics.json</td></tr>
+<tr><td>Elastic base-shear relative error</td><td>2.457e-9</td><td>results/pushover_metrics.json</td></tr>
+</table>
+
+The +/-1.5% reversal did not finish, and +/-2.0% was not run. Damage-limitation markers on the pushover are the roof drifts where the peak interstorey drift first passes 0.005, 0.0075 and 0.010. The factor nu is not applied.
+
+## Figures
+
+![S8R continuum against Timoshenko, the X-strut panels and the w-lock rise. Nine of eleven rung-4 rows are outside 5%.](figures/fig1_rom_stiffness_error.png)
+
+![Rigid-frame pushover to the 80% peak, and the three completed reversed cycles. The other three diaphragm cases overlie the pushover.](figures/fig2_rc_pushover_hysteresis.png)
+
+![Interior shear share and the stiffness-error shift against alpha. The band between the floor and alpha_crit is where a 50% spring error exceeds 5%. The anchor ratios sit on the plateau.](figures/fig3_coupling_regime_map.png)
+
+PNG at 300 dpi and a PDF of the same figure are in [figures/](figures/). Drawn by [scripts/make_figures.py](scripts/make_figures.py) from the result files only.
+
+## Layout
+
+- `partA_mechanics`: S8R cell and the Timoshenko diaphragm.
+- `partB_generator`: the recorded bay, the cross, the diagonals and the stress-line ribs.
+- `partC_building`: the stiffness audit, the OpenSees fiber frame, and the coupling sweep.
+- `partE_validation`: the ten printed-record checks, and `check_nonlinear_frame.py` for the frame and the sweep.
+- `results`: CSV and JSON from those runs.
+- `figures`: the three plots above.
+- `docs`: the methods log and the preprint. The original brief is `brief.md`.
+
+`partD_optimise` and `explorer` are not in this repository. Whole-building carbon optimisation stays in ShellBench.
+
+## Run it again
+
+The `research` environment is shared with ShellBench. From this folder:
+
+```powershell
+$env:PYTHONPATH = "."
+python partE_validation/check_suite.py
+python partE_validation/check_nonlinear_frame.py
+```
+
+`check_suite.py` runs the ten printed-record checks. It does not call CalculiX or OpenSees, and it does not rewrite the prints. `check_nonlinear_frame.py` rebuilds the column section, the 20 kN elastic check and the periods, including every period in the coupling sweep. It reads the pushover, the cycles and the coupling drifts from `results/`. It does not rerun those pushovers.
+
+To rebuild the frame curves, the audit and the sweep:
+
+```powershell
+$env:PYTHONPATH = "."
+python partC_building/diaphragm_audit.py
+python partC_building/rc_frame_nonlinear.py
+python partC_building/coupling_regime.py
+python scripts/make_figures.py
+```
+
+The audit reads the printed CalculiX files. It does not rerun them. The frame script and the sweep call OpenSeesPy.
+
+## Printed bay record
+
+The ten record checks still read the pages below. Several sentences there are the 20 Nov wording, including the folder rows that say Part C and Part D are not started. The layout section above is the current tree. H1 stays open.
+
+<details>
+<summary>Bay record locked by the printed-record checks</summary>
+
 # Seismic shell floors
 
 In-plane stiffness of one vault bay, the diaphragm ratio of that stiffness on the anchor frame, and gravity on the same bay. The generator reproduces the recorded bay. The building loop and the search are not in this record.
@@ -180,7 +273,7 @@ PYTHONPATH=. python partE_validation/check_suite.py
 
 `check_stress_field.py` reads `smooth_gravity_stress.dat` and `smooth_gravity_stress_030.dat`. Element 221, points 1 to 4, matches one crown face in the stress-line file, and points 5 to 8 match the other. The 0.75 m print names the same rise 0.60 m gate. The two in-plane stresses on each point agree. It does not call CalculiX and it does not write those files.
 
-`check_suite.py` runs those printed-record checks. The README names each one. The 76 relative links in the Markdown files resolve inside this repository. It does not call CalculiX or OpenSees and it does not write the prints.
+`check_suite.py` runs those printed-record checks. The README names each one. The 84 relative links in the Markdown files resolve inside this repository. It does not call CalculiX or OpenSees and it does not write the prints.
 
 **3. Figures**
 
@@ -297,3 +390,5 @@ The public page states the same record and does not link this repository: [seism
 ## Licence
 
 Code: MIT ([LICENSE](LICENSE)).
+
+</details>

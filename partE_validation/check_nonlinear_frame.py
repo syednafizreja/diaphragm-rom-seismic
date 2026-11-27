@@ -6,6 +6,8 @@ Recomputes ductility from results/pushover_curves.csv and loop energy from
 results/cyclic_hysteresis.csv. Does not rerun the pushover or the cyclic analysis.
 Also reads results/diaphragm_stiffness_audit.csv and requires the recorded
 rung-4 tally, the w-lock miss and the two X-strut misses.
+Reads the coupling sweep and recomputes its 5% threshold from that file.
+Recomputes each sweep period after gravity. Does not rerun the sweep pushover.
 """
 from __future__ import annotations
 
@@ -21,6 +23,16 @@ RESULTS = ROOT / "results"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from partC_building.coupling_regime import (  # noqa: E402
+    COLUMNS,
+    HALF,
+    WLOCK,
+    XSTRUT,
+    alpha_crit_from_rows,
+    finite_alphas,
+    log_alphas,
+)
+from partC_building.coupling_regime import _kf_and_anchors  # noqa: E402
 from partC_building.rc_frame_nonlinear import (  # noqa: E402
     CASES,
     _bilinear,
@@ -154,6 +166,99 @@ def _energy(problems: list[str]) -> None:
     print(f"cyclic loops {len(rows)} all checked")
 
 
+def _coupling(problems: list[str]) -> None:
+    csv_path = RESULTS / "coupling_regime_sweep.csv"
+    json_path = RESULTS / "coupling_threshold.json"
+    for path in (csv_path, json_path):
+        if not path.is_file():
+            _fail(problems, f"missing {path.name}")
+            return
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames != COLUMNS:
+            _fail(problems, "coupling sweep columns changed")
+            return
+        rows = list(reader)
+    expected = [(f"{alpha:.10g}", kind) for alpha, kind in finite_alphas()]
+    expected.append(("rigid", "rigid"))
+    found = [(row["alpha"], row["kind"]) for row in rows]
+    if found != expected:
+        _fail(problems, f"coupling grid {found} != {expected}")
+    logged = [row["alpha"] for row in rows if row["kind"] == "log"]
+    expect_log = [f"{alpha:.10g}" for alpha in log_alphas()]
+    if logged != expect_log:
+        _fail(problems, "the ten log alphas are not geomspace(0.1, 100, 10)")
+    kf, anchors = _kf_and_anchors()
+    anchor_rows = [float(row["alpha"]) for row in rows if row["kind"] == "anchor"]
+    if sorted(anchor_rows) != sorted(anchors):
+        _fail(problems, f"anchors {anchor_rows} != {anchors}")
+    document = json.loads(json_path.read_text(encoding="utf-8"))
+    recomputed = alpha_crit_from_rows(rows)
+    file_crit = document["alpha_crit"]
+    live_crit = recomputed["alpha_crit"]
+    if file_crit is None or live_crit is None:
+        if file_crit != live_crit:
+            _fail(problems, f"alpha_crit file {file_crit} recomputed {live_crit}")
+    elif abs(file_crit - live_crit) > 1.0e-6 * max(abs(live_crit), 1.0):
+        _fail(problems, f"alpha_crit file {file_crit} recomputed {live_crit}")
+    file_floor = document["alpha_floor"]
+    live_floor = recomputed["alpha_floor"]
+    if file_floor is None or live_floor is None:
+        if file_floor != live_floor:
+            _fail(problems, f"alpha_floor file {file_floor} recomputed {live_floor}")
+    elif abs(file_floor - live_floor) > 1.0e-6 * max(abs(live_floor), 1.0):
+        _fail(problems, f"alpha_floor file {file_floor} recomputed {live_floor}")
+    if document["bound"] != recomputed["bound"]:
+        _fail(problems, "alpha_crit bound does not match the sweep")
+    if abs(document["xstrut_factor"] - (1.0 + XSTRUT)) > 0.0:
+        _fail(problems, "X-strut factor is not +12.74%")
+    if abs(document["wlock_factor"] - (1.0 + WLOCK)) > 0.0:
+        _fail(problems, "w-lock factor is not -51.75%")
+    if abs(document["half_factor"] - (1.0 + HALF)) > 0.0:
+        _fail(problems, "50% factor is not 0.50 K_d")
+    for row in rows:
+        for tag in ("0p5", "1p0"):
+            shares = [float(row[f"share_ext0_{tag}"]), float(row[f"share_int_{tag}"]), float(row[f"share_ext1_{tag}"])]
+            if abs(sum(shares) - 1.0) > 1.0e-5:
+                _fail(problems, f"{row['alpha']} shear shares at {tag} sum to {sum(shares)}")
+            if float(row[f"idr_peak_{tag}"]) <= 0.0:
+                _fail(problems, f"{row['alpha']} peak drift at {tag} is not positive")
+        if row["kind"] == "rigid":
+            continue
+        for name in ("xstrut", "wlock", "half"):
+            if row[f"shift_{name}_pct"] == "":
+                if name == "half" or row["kind"] != "search":
+                    _fail(problems, f"{row['alpha']} is missing the {name} shift")
+                continue
+            errors = []
+            for tag in ("0p5", "1p0"):
+                errors.append(abs(float(row[f"err_share_int_pct_{name}_{tag}"])))
+                errors.append(abs(float(row[f"err_idr_pct_{name}_{tag}"])))
+            stated = float(row[f"shift_{name}_pct"])
+            if abs(stated - max(errors)) > 1.0e-4:
+                _fail(problems, f"{row['alpha']} {name} shift {stated} is not the largest error")
+        kd = float(row["Kd_N_per_m"])
+        if abs(kd - float(row["alpha"]) * kf) / kf > 1.0e-6:
+            _fail(problems, f"{row['alpha']} K_d is not alpha * K_f")
+        building, _u0, modes = _prepare("continuum_s8r", kd)
+        del building
+        live = modes[0][0]
+        recorded = float(row["T1_s"])
+        if abs(live - recorded) / recorded > 1.0e-4:
+            _fail(problems, f"{row['alpha']} T1 live {live:.8g} file {recorded:.8g}")
+    rigid = next(row for row in rows if row["kind"] == "rigid")
+    _building, _u0, modes = _prepare("rigid")
+    del _building
+    live = modes[0][0]
+    recorded = float(rigid["T1_s"])
+    if abs(live - recorded) / recorded > 1.0e-4:
+        _fail(problems, f"rigid T1 live {live:.8g} file {recorded:.8g}")
+    print(
+        f"coupling rows {len(rows)} alpha_crit {document['alpha_crit']} "
+        f"low-alpha half-shift {document['low_alpha']['shift_half_pct']} %"
+    )
+
+
 def main() -> int:
     problems: list[str] = []
     for name in (
@@ -163,6 +268,8 @@ def main() -> int:
         "pushover_metrics.json",
         "cyclic_hysteresis.csv",
         "cyclic_energy.csv",
+        "coupling_regime_sweep.csv",
+        "coupling_threshold.json",
     ):
         if not (RESULTS / name).is_file():
             _fail(problems, f"missing results/{name}")
@@ -175,6 +282,7 @@ def main() -> int:
     _periods(problems)
     _ductility(problems)
     _energy(problems)
+    _coupling(problems)
     if problems:
         print("\n".join(problems))
         return 1

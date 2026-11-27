@@ -1,0 +1,82 @@
+{
+  "Kf_N_per_m": 117497000.0,
+  "alpha_log": [
+    0.1,
+    0.21544346900318834,
+    0.46415888336127786,
+    1.0,
+    2.1544346900318834,
+    4.6415888336127775,
+    10.0,
+    21.54434690031882,
+    46.41588833612777,
+    100.0
+  ],
+  "anchors": [
+    66.558,
+    57.722,
+    28.861
+  ],
+  "xstrut_factor": 1.1274,
+  "wlock_factor": 0.48250000000000004,
+  "half_factor": 0.5,
+  "limit_relative": 0.05,
+  "definition": "alpha_crit is the upper log-interpolated alpha at which a spring of 0.50 K_d changes the interior-frame shear share, or the peak interstorey drift, by 5% at roof drift 0.5% or 1.0%. alpha_floor is the lower contour. Between those two edges the 50% error exceeds 5%. Above alpha_crit the same error stays inside 5%, including the anchor band.",
+  "alpha_crit": 0.04429227676355003,
+  "alpha_floor": 0.0007450520540906048,
+  "bound": "interpolated",
+  "monotonic_nonincreasing": false,
+  "n_crossings": 2,
+  "low_alpha": {
+    "alpha": 0.1,
+    "shift_half_pct": 2.0446249,
+    "shift_wlock_pct": 2.2019914,
+    "shift_xstrut_pct": 0.290124,
+    "err_share_int_pct_half_1p0": 0.83282269,
+    "err_idr_pct_half_1p0": -2.0446249,
+    "err_share_int_pct_wlock_1p0": 0.89400787,
+    "err_idr_pct_wlock_1p0": -2.2019914,
+    "share_int_1p0": 0.36952649,
+    "idr_peak_1p0": 0.023033034,
+    "T1_s": 0.7708746524
+  },
+  "peak_half": {
+    "alpha": 0.01,
+    "kind": "search",
+    "shift_half_pct": 12.878585,
+    "err_share_int_pct_half_1p0": -12.837728,
+    "err_idr_pct_half_1p0": -12.878585,
+    "share_int_1p0": 0.39354701,
+    "idr_peak_1p0": 0.018548315,
+    "T1_s": 0.8503293881
+  },
+  "anchors_result": [
+    {
+      "alpha": 66.558,
+      "T1_s": 0.7605403456,
+      "share_int_1p0": 0.36636137,
+      "idr_peak_1p0": 0.023112955,
+      "shift_half_pct": 0.01329228,
+      "shift_wlock_pct": 0.014249226,
+      "shift_xstrut_pct": 0.0015144453
+    },
+    {
+      "alpha": 57.722,
+      "T1_s": 0.7605428092,
+      "share_int_1p0": 0.36636232,
+      "idr_peak_1p0": 0.023113003,
+      "shift_half_pct": 0.015275881,
+      "shift_wlock_pct": 0.016374021,
+      "shift_xstrut_pct": 0.0017425684
+    },
+    {
+      "alpha": 28.861,
+      "T1_s": 0.7605613384,
+      "share_int_1p0": 0.36636943,
+      "idr_peak_1p0": 0.023113312,
+      "shift_half_pct": 0.02977328,
+      "shift_wlock_pct": 0.031891518,
+      "shift_xstrut_pct": 0.0034304813
+    }
+  ]
+}

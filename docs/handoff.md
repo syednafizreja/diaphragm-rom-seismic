@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-11-27, coupling sweep
+
+The repository is the continuum-versus-ROM audit plus the nonlinear frame. `coupling_regime.py` wrote `results/coupling_regime_sweep.csv` and `results/coupling_threshold.json`. alpha_crit is 0.04429227676355003. alpha_floor is 0.0007450520540906048. The largest 50% shift is 12.878585% at alpha 0.01. At alpha 0.1 it is 2.0446249%. The anchor band stays under 0.03%. Figures are `figures/fig1_rom_stiffness_error`, `fig2_rc_pushover_hysteresis` and `fig3_coupling_regime_map`. `partD_optimise` and `explorer` are deleted. The printed CalculiX files were not rerun. The bay-record wording in the README is unchanged below the new front, because the ten record checks still read it.
+
 ## 2026-11-27
 
 Part C now has the diaphragm audit and the OpenSees nonlinear frame. The README row for Part C still says not started. The methods-log sentence that Part C and Part D are not started stays on the landing-page row. Part D is still only .gitkeep. Do not rewrite the README in this chunk. Do not rerun the printed CalculiX files.
