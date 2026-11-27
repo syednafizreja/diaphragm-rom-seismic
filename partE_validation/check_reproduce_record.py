@@ -3,8 +3,9 @@
 The printed columns agree exactly. The file also records a smaller unrounded
 difference, and that token has to stay in the README and the methods log.
 The rib thickness is the gravity print; the rib file rounds it to one decimal.
-The README keeps the generator in the record. Part C and Part D stay not started,
-and those folders contain only .gitkeep. The X-strut within 5 %, the building
+The README keeps the generator in the record. The README row for Part C still
+says not started. partC_building may also hold the nonlinear frame engine.
+Part D contains only .gitkeep. The X-strut within 5 %, the building
 loop and NSGA-II stay out of the record. H1 stays open.
 Does not call CalculiX, does not write either file, and does not read the floor page.
 """
@@ -88,10 +89,18 @@ def main():
         problems.append("the methods log still marks Part B as not started or the repository as private")
     if "The generator reproduces the recorded bay. Part C and Part D are not started." not in decisions:
         problems.append("the methods log no longer keeps Part C and Part D not started")
-    for folder in ("partC_building", "partD_optimise"):
-        names = sorted(path.name for path in (ROOT / folder).iterdir())
-        if names != [".gitkeep"]:
-            problems.append(f"{folder} is no longer only .gitkeep")
+    part_c = {
+        ".gitkeep",
+        "__init__.py",
+        "diaphragm_audit.py",
+        "rc_frame_nonlinear.py",
+    }
+    names_c = {path.name for path in (ROOT / "partC_building").iterdir() if path.name != "__pycache__"}
+    if ".gitkeep" not in names_c or not names_c <= part_c:
+        problems.append(f"partC_building holds {sorted(names_c - part_c) or 'no .gitkeep'}")
+    names_d = sorted(path.name for path in (ROOT / "partD_optimise").iterdir() if path.name != "__pycache__")
+    if names_d != [".gitkeep"]:
+        problems.append("partD_optimise is no longer only .gitkeep")
     if "The X-strut within 5 %, the building loop, NSGA-II" not in readme:
         problems.append("README no longer keeps the X-strut, the building loop and NSGA-II out of the record")
     if "None of these layouts closes H1" not in readme:

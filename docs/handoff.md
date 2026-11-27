@@ -1,5 +1,17 @@
 # Handoff
 
+## 2026-11-27
+
+Part C now has the diaphragm audit and the OpenSees nonlinear frame. The README row for Part C still says not started. The methods-log sentence that Part C and Part D are not started stays on the landing-page row. Part D is still only .gitkeep. Do not rewrite the README in this chunk. Do not rerun the printed CalculiX files.
+
+The audit reads the recorded prints. Nine of the eleven rung-4 rows are outside 5 %. The flat 12×12 row and the rise 0.30 m cross are inside. The w-lock rise is a separate row at −51.75 %. The X-strut panels are separate rows at +9.83 % and +12.74 %. The frame springs use the smooth rise 0.60 m cell on a 6.6 m by 21 m bay. Naive Timoshenko K_d is 7.820418e9 N/m (alpha 66.558). The S8R-scaled K_d is 6.782103e9 N/m (alpha 57.722). The cracked bound is half of that, 3.391051e9 N/m (alpha 28.861). Author to confirm applying the 3 m recorded deflection ratio to the anchor bay, and applying EN 1998-1 4.3.1(7) as half of the S8R stiffness.
+
+The building is three anchor frames on two 6.6 m bays. Columns 600 mm with 4C22. Beams 300×600 and 300×500 with 3C25 top and bottom. Concrete design strength 19.1 MPa, Ec 32.5 GPa, fy 360 MPa, stirrup fy 270 MPa. Edge frames take half the beam and joint dead load. Mass is that dead load over g = 9.81. Fibers are Concrete02 and Steel02. Elements are forceBeamColumn, Lobatto 5, PDelta. Author to confirm the peak strain that makes the Concrete02 tangent equal Ec, Es = 200 GPa, the uniform beam bars, and the stirrup legs.
+
+After gravity, T1 is 0.76052423 s rigid, 0.76054035 s naive, 0.76054281 s S8R and 0.76056134 s cracked. The shifts against rigid are 0, 2.119e-5, 2.443e-5 and 4.880e-5. The pushover peaks at 2047.08 kN, 2047.07 kN, 2047.07 kN and 2047.05 kN, then stops at roof drift 0.0104 when the shear is 0.80 of that peak. Global ductility is 2.345, 2.345, 2.345 and 2.344. At roof drift 0.01 the rigid shear shares are 0.31693, 0.36614 and 0.31693. The flexible cases move the interior share by 0.00060, 0.00069 and 0.00139 percentage points. The first time the peak interstorey drift passes 0.005, 0.0075 and 0.010 is at roof drifts 0.0040, 0.0056 and 0.0064. The peak interstorey drift on the curve is 0.02460. Author to confirm the lateral pattern against EN 1998-1 4.3.3.2.3 and the drift limits against 4.4.3.2. The factor nu is not applied.
+
+Cyclic roof drift reached ±0.25 %, ±0.50 % and ±1.0 %. The ±1.5 % reversal did not finish, and ±2.0 % was not run. Completed-loop energy for rigid, S8R and cracked is 10.232, 59.398, 318.218 kN·m; 10.230, 59.389, 318.164 kN·m; and 10.228, 59.380, 318.866 kN·m. The positive-peak secant at ±1.0 % is 0.284 of the ±0.25 % secant. Energy over the bounding box on the rigid loops is 0.0461, 0.0982 and 0.263. The column yield moment matches the fiber section to 1.043e-4. A 20 kN elastic base-shear check closes to 2.457e-9. `check_nonlinear_frame.py` is outside the ten printed-record checks.
+
 ## 2026-11-20
 
 The generator reproduces the recorded bay. Diagonals, the cross and the stress-line ribs are on file at the rises and spacings named in the README. Corner tension is recorded for the smooth bay, the cross, the diagonals and the stress-line ribs. At rise 0.30 m the stress-line count is 32 of 441. At rise 0.60 m both spacings are 24 of 441. Gravity for the smooth shell and the cross at rise 0.30 m is in `partE_validation/out/gravity_rise030.txt`. It does not replace `gravity_bay.txt`.

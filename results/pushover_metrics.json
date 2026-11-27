@@ -1,0 +1,252 @@
+{
+  "model": {
+    "frames": 3,
+    "bays_m": [
+      6.6,
+      6.6
+    ],
+    "tributary": [
+      0.5,
+      1.0,
+      0.5
+    ],
+    "spans_m": [
+      7.2,
+      6.6,
+      7.2
+    ],
+    "storey_heights_m": [
+      4.55,
+      3.6,
+      3.6,
+      3.6
+    ],
+    "columns_m": [
+      0.6,
+      0.6
+    ],
+    "beams_m": {
+      "AB": [
+        0.3,
+        0.6
+      ],
+      "BC": [
+        0.3,
+        0.5
+      ],
+      "CD": [
+        0.3,
+        0.6
+      ]
+    },
+    "column_bars": "4C22",
+    "column_rho": 0.004223696789826277,
+    "beam_bars": "3C25 top and 3C25 bottom, uniform, level-1 bar size",
+    "a_s_m": 0.05,
+    "cover_core_m": 0.04,
+    "fc_MPa": 19.1,
+    "ft_MPa": 1.71,
+    "Ec_GPa": 32.5,
+    "fy_MPa": 360.0,
+    "fyh_MPa": 270.0,
+    "Es_GPa": 200.0,
+    "stirrups": "columns phi10 at 100 mm, 4 legs; beams phi10 at 200 mm, 2 legs",
+    "gravity": "shellbench thesis_text beam line loads, anchor joint dead loads, column self-weight 9.96 kN/m. Edge frames take half the beam and joint loads. Eccentricity moments are omitted. Mass is that dead load divided by g = 9.81.",
+    "diaphragm": "K_d of the smooth rise 0.60 m cell on a 6.6 m by 21 m bay. naive_rom is Timoshenko. continuum_s8r scales it by the recorded d_Timoshenko/d_S8R. cracked_ec8 is half the S8R value. One spring per bay per floor, global X. Rigid uses equalDOF.",
+    "element": "forceBeamColumn, Lobatto 5, PDelta",
+    "lateral_pattern": "F proportional to mass times height. Author to confirm EN 1998-1 4.3.3.2.3.",
+    "damage_limits": "bare 0.005h, 0.0075h, 0.010h. nu is not applied. Author to confirm 4.4.3.2.",
+    "mander_column_fcc_over_fc": 1.1810481303751186
+  },
+  "section_check": {
+    "My_kNm": 272.7752288388296,
+    "phi_y_per_m": 0.004462388893392726,
+    "My_opensees_kNm": 272.80369118791,
+    "phi_opensees_per_m": 0.004462388893392726,
+    "bar_z_m": 0.25,
+    "eps_y": 0.0018,
+    "steel_strain_opensees": 0.0017282314580541235,
+    "M_rel": 0.00010434359894603238,
+    "uniaxial_rel": 1.4217869728847463e-16,
+    "fc_MPa": 19.1,
+    "fy_MPa": 360.0,
+    "Ec_GPa": 32.5,
+    "column_m": [
+      0.6,
+      0.6
+    ],
+    "bars": "4C22",
+    "bar_area_m2": 0.0015205308443374597,
+    "rho": 0.004223696789826277,
+    "mander_fcc_over_fc": 1.1810481303751186
+  },
+  "equilibrium_check": {
+    "base_shear_kN": 19.999999950855116,
+    "applied_kN": 20.0,
+    "rel": 2.457244185904983e-09
+  },
+  "drift_amp_base_shear_kN": 511.76353125906735,
+  "cases": {
+    "rigid": {
+      "stopped": "0.8 peak",
+      "achieved_roof_drift": 0.010400000000000006,
+      "peak_base_shear_kN": 2047.0800801853015,
+      "idr_max": 0.024600165126825776,
+      "bilinear": {
+        "Vy_kN": 2047.0800801853015,
+        "dy_roof": 0.004435435898726612,
+        "du_roof": 0.010400000000000006,
+        "Vu_kN": 1631.41175375187,
+        "mu": 2.3447526325396306,
+        "rule": "equal-area elastic-perfectly plastic bilinear to the peak; first point at or below 0.8 peak"
+      },
+      "idr_thresholds": {
+        "0.0050": {
+          "idr_limit": 0.005,
+          "roof_drift": 0.004,
+          "base_shear_kN": 1887.1188472956155
+        },
+        "0.0075": {
+          "idr_limit": 0.0075,
+          "roof_drift": 0.005600000000000002,
+          "base_shear_kN": 2021.8571691514812
+        },
+        "0.0100": {
+          "idr_limit": 0.01,
+          "roof_drift": 0.006400000000000002,
+          "base_shear_kN": 2045.0482666571936
+        }
+      },
+      "shear_share_near_1pct": {
+        "exterior_0": 0.3169275446520961,
+        "interior": 0.36614491069580796,
+        "exterior_1": 0.31692754465209594
+      },
+      "interior_share_change_pp": 0.0,
+      "final_step_equilibrium_rel": 4.009742253885555e-13,
+      "T1_s": 0.7605242286484327
+    },
+    "naive_rom": {
+      "stopped": "0.8 peak",
+      "achieved_roof_drift": 0.010400000000000006,
+      "peak_base_shear_kN": 2047.0688600378783,
+      "idr_max": 0.024600312069311243,
+      "bilinear": {
+        "Vy_kN": 2047.0688600378783,
+        "dy_roof": 0.004435699207835125,
+        "du_roof": 0.010400000000000006,
+        "Vu_kN": 1631.4229882746022,
+        "mu": 2.344613444849837,
+        "rule": "equal-area elastic-perfectly plastic bilinear to the peak; first point at or below 0.8 peak"
+      },
+      "idr_thresholds": {
+        "0.0050": {
+          "idr_limit": 0.005,
+          "roof_drift": 0.004,
+          "base_shear_kN": 1887.0682432049678
+        },
+        "0.0075": {
+          "idr_limit": 0.0075,
+          "roof_drift": 0.005600000000000002,
+          "base_shear_kN": 2021.8199987461812
+        },
+        "0.0100": {
+          "idr_limit": 0.01,
+          "roof_drift": 0.006400000000000002,
+          "base_shear_kN": 2045.0366370698741
+        }
+      },
+      "shear_share_near_1pct": {
+        "exterior_0": 0.31692453643249546,
+        "interior": 0.3661509271350089,
+        "exterior_1": 0.31692453643249563
+      },
+      "interior_share_change_pp": 0.0006016439200950963,
+      "final_step_equilibrium_rel": 2.7874276270153973e-16,
+      "T1_s": 0.7605403454597147
+    },
+    "continuum_s8r": {
+      "stopped": "0.8 peak",
+      "achieved_roof_drift": 0.010400000000000008,
+      "peak_base_shear_kN": 2047.067140886404,
+      "idr_max": 0.02460033415023397,
+      "bilinear": {
+        "Vy_kN": 2047.067140886404,
+        "dy_roof": 0.004435739161778484,
+        "du_roof": 0.010400000000000008,
+        "Vu_kN": 1631.4247151256336,
+        "mu": 2.344592326260724,
+        "rule": "equal-area elastic-perfectly plastic bilinear to the peak; first point at or below 0.8 peak"
+      },
+      "idr_thresholds": {
+        "0.0050": {
+          "idr_limit": 0.005,
+          "roof_drift": 0.004,
+          "base_shear_kN": 1887.0605235215326
+        },
+        "0.0075": {
+          "idr_limit": 0.0075,
+          "roof_drift": 0.005600000000000002,
+          "base_shear_kN": 2021.8143389554361
+        },
+        "0.0100": {
+          "idr_limit": 0.01,
+          "roof_drift": 0.006400000000000002,
+          "base_shear_kN": 2045.0348604484907
+        }
+      },
+      "shear_share_near_1pct": {
+        "exterior_0": 0.31692407550741564,
+        "interior": 0.3661518489851687,
+        "exterior_1": 0.31692407550741564
+      },
+      "interior_share_change_pp": 0.0006938289360769456,
+      "final_step_equilibrium_rel": 1.3937123382719034e-16,
+      "T1_s": 0.7605428093601462
+    },
+    "cracked_ec8": {
+      "stopped": "0.8 peak",
+      "achieved_roof_drift": 0.010400000000000006,
+      "peak_base_shear_kN": 2047.0541250362694,
+      "idr_max": 0.024600498789957705,
+      "bilinear": {
+        "Vy_kN": 2047.0541250362694,
+        "dy_roof": 0.0044360392481936,
+        "du_roof": 0.010400000000000006,
+        "Vu_kN": 1631.4377356063792,
+        "mu": 2.3444337207419865,
+        "rule": "equal-area elastic-perfectly plastic bilinear to the peak; first point at or below 0.8 peak"
+      },
+      "idr_thresholds": {
+        "0.0050": {
+          "idr_limit": 0.005,
+          "roof_drift": 0.004,
+          "base_shear_kN": 1887.0023926996207
+        },
+        "0.0075": {
+          "idr_limit": 0.0075,
+          "roof_drift": 0.005600000000000001,
+          "base_shear_kN": 2021.7718614041473
+        },
+        "0.0100": {
+          "idr_limit": 0.01,
+          "roof_drift": 0.006400000000000001,
+          "base_shear_kN": 2045.021388422094
+        }
+      },
+      "shear_share_near_1pct": {
+        "exterior_0": 0.3169206075604433,
+        "interior": 0.36615878487911346,
+        "exterior_1": 0.3169206075604433
+      },
+      "interior_share_change_pp": 0.0013874183305506715,
+      "final_step_equilibrium_rel": 4.1811036452222495e-16,
+      "T1_s": 0.7605613387209605
+    }
+  },
+  "cyclic_energy_kN_m": {
+    "rigid": 657.9887769304225,
+    "continuum_s8r": 658.3298424679542,
+    "cracked_ec8": 659.9435349399424
+  }
+}

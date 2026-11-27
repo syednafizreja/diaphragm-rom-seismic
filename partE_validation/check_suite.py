@@ -3,6 +3,8 @@
 Every relative link in the Markdown files has to resolve inside this
 repository. The record has 76. Does not call CalculiX or OpenSees. Does not
 write the prints, and does not read the floor page.
+check_nonlinear_frame.py is the OpenSees frame check. It is not one of the
+ten printed-record checks, and this suite does not run it.
 """
 from __future__ import annotations
 
@@ -48,7 +50,10 @@ def relative_links(problems):
 def main():
     problems = []
     relative_links(problems)
-    scripts = sorted(path for path in HERE.glob("check_*.py") if path.name != Path(__file__).name)
+    scripts = sorted(
+        path for path in HERE.glob("check_*.py")
+        if path.name not in {Path(__file__).name, "check_nonlinear_frame.py"}
+    )
     if len(scripts) != 10:
         problems.append(f"{len(scripts)} record checks, the README lists 10")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
