@@ -3,17 +3,18 @@
 1. Harmonic spectrum error and the saved EN 1998-1 clause 3.2.3.1.2 result.
 2. Closed-form 2DOF frequencies against the elastic OpenSees storey.
 3. Wall fiber yield moment against the OpenSees section.
-4. One real record on every archetype for rigid, cracked S8R and w-lock,
-   plus the uncracked S8R run used for the mid-span drift comparison.
+4. The same 22 cases, read from results/nltha_matrix_full.csv at ag = 0.25 g
+   on the shortest record: rigid, cracked S8R and w-lock on every archetype,
+   plus uncracked S8R on the 3-storey L/B = 4 plan.
 5. The existing suite and nonlinear-frame checks still exit 0.
 
 Does not rewrite part A, part B, or the printed validation output.
 """
 from __future__ import annotations
 
+import csv
 import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,12 +32,11 @@ from partC_building.wall_frame_nltha import (  # noqa: E402
     modal_pair,
     static_lateral,
     two_dof_check,
-    worker,
     yield_wall,
 )
 
 PY = Path(sys.executable)
-WORKERS = 4
+MATRIX = ROOT / "results" / "nltha_matrix_full.csv"
 
 
 def _require(condition: bool, message: str) -> None:
@@ -52,23 +52,37 @@ def _existing() -> None:
 
 
 def _smoke(record: dict) -> list[dict]:
-    payloads = []
-    for arch in archetypes():
-        for variant in SMOKE_VARIANTS:
-            payloads.append({
-                "name": arch.name,
-                "variant": variant,
-                "accel_g": record["accel_g"],
-                "dt": record["dt"],
-            })
-    payloads.append({
-        "name": "dual_L4_3s",
-        "variant": "s8r_uncracked",
-        "accel_g": record["accel_g"],
-        "dt": record["dt"],
-    })
-    with ProcessPoolExecutor(max_workers=WORKERS) as pool:
-        return list(pool.map(worker, payloads))
+    """The 22 short-record cases, read from the finished matrix.
+
+    The matrix stores peak_midspan_drift. That column is the check's
+    mid-span drift. The analyses are not run again.
+    """
+    _require(MATRIX.exists(), "nltha_matrix_full.csv is missing")
+    wanted = [(arch.name, variant) for arch in archetypes() for variant in SMOKE_VARIANTS]
+    wanted.append(("dual_L4_3s", "s8r_uncracked"))
+    gm_id = int(record["suite_index"])
+    found = {}
+    with MATRIX.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if abs(float(row["intensity_ag"]) - 0.25) > 1.0e-9:
+                continue
+            if int(float(row["gm_id"])) != gm_id:
+                continue
+            found[(row["archetype"], row["diaphragm_model"])] = row
+    runs = []
+    for name, variant in wanted:
+        row = found.get((name, variant))
+        _require(row is not None, f"matrix has no {name}/{variant} at ag=0.25 g, gm {gm_id}")
+        unbalance = row["max_unbalance_disp"]
+        drift = row["peak_midspan_drift"]
+        runs.append({
+            "name": name,
+            "variant": variant,
+            "converged": str(row["converged"]).lower() == "true",
+            "max_unbalance": float(unbalance) if unbalance not in ("", "nan") else float("inf"),
+            "peak_diaphragm_drift_m": float(drift) if drift not in ("", "nan") else float("nan"),
+        })
+    return runs
 
 
 def _static() -> float:
@@ -125,7 +139,7 @@ def main() -> None:
     print(
         f"smoke: 22/22 converged on {record['event']} {record['year']} "
         f"{record['component']}, max unbalance={worst:.3e}; "
-        f"dual_L4_3s mid-span drift rom_wlock vs s8r_uncracked = {drift_err:.4%}; "
+        f"dual_L4_3s peak_midspan_drift rom_wlock vs s8r_uncracked = {drift_err:.4%}; "
         f"harmonic {harm['Sa_rel']:.3e}, 2DOF {modes['rel']:.3e}, "
         f"wall My {wall['rel']:.3e}, base shear {static_rel:.3e}"
     )

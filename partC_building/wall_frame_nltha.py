@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import math
 import os
+import shutil
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -895,6 +896,213 @@ def static_lateral(built: Built, force_kN: float = 100.0) -> dict:
     }
 
 
+def _extreme_core_points(fibers, law: str) -> list[tuple[float, float]]:
+    """One confined fiber at each sign of the in-plane lever arm."""
+    pts = [(y, z) for y, z, _area, name in fibers if name == law]
+    if not pts:
+        return []
+    ymax = max(abs(y) for y, _z in pts)
+    chosen = []
+    seen = set()
+    for sign in (-1.0, 1.0):
+        target = sign * ymax
+        y, z = min(pts, key=lambda item: abs(item[0] - target))
+        key = (round(y, 8), round(z, 8))
+        if key in seen:
+            continue
+        seen.add(key)
+        chosen.append((float(y), float(z)))
+    return chosen
+
+
+def _member_tags(built: Built) -> tuple[list[int], list[int]]:
+    """Ground-to-roof forceBeamColumn tags. Walls use 50_000, frames use 30_000."""
+    arch = built.arch
+    walls = []
+    columns = []
+    if arch.walls:
+        for line in (0, arch.n_bay):
+            for lev in range(arch.n_storey):
+                walls.append(50_000 + line * 100 + lev)
+        for line in range(1, arch.n_bay):
+            for lev in range(arch.n_storey):
+                columns.append(30_000 + line * 100 + lev)
+    else:
+        for line in range(arch.n_bay + 1):
+            for lev in range(arch.n_storey):
+                columns.append(30_000 + line * 100 + lev)
+    return walls, columns
+
+
+def _keep_min(current: float, new: float) -> float:
+    if new != new:
+        return current
+    if current != current:
+        return new
+    return min(current, new)
+
+
+def _min_fiber_strain(elements: list[int], points: list[tuple[float, float]]) -> float:
+    """Most compressive strain at the two hinge ends. Compression is negative.
+
+    HingeRadau reports the end hinges on sections 1 and 6. A missing section
+    returns an empty response and is skipped.
+    """
+    if not elements or not points:
+        return float("nan")
+    worst = 0.0
+    found = False
+    for ele in elements:
+        for sec in (1, 6):
+            for y, z in points:
+                resp = ops.eleResponse(
+                    ele, "section", sec, "fiber", y, z, "stressStrain",
+                )
+                if not resp or len(resp) < 2:
+                    continue
+                found = True
+                worst = min(worst, float(resp[-1]))
+    if not found:
+        return float("nan")
+    return worst
+
+
+def _mid_bay_index(arch: Archetype) -> int:
+    mid_i = int(round(arch.length / 2.0 / BAY - 0.5))
+    return min(max(mid_i, 0), arch.n_bay - 1)
+
+
+def _as_table(path: Path) -> np.ndarray:
+    if not path.exists() or path.stat().st_size == 0:
+        return np.zeros((0, 0))
+    table = np.loadtxt(path)
+    if table.size == 0:
+        return np.zeros((0, 0))
+    if table.ndim == 1:
+        table = table.reshape(1, -1)
+    return table
+
+
+def _ground_on_times(acc: list[float], dt: float, times: np.ndarray) -> np.ndarray:
+    """Same piecewise-linear ground acceleration as _ground_acc, in m/s^2."""
+    acc_arr = np.asarray(acc, dtype=float)
+    x = np.asarray(times, dtype=float) / dt
+    at_end = x >= (len(acc_arr) - 1)
+    i = np.minimum(np.floor(x).astype(int), len(acc_arr) - 2)
+    i = np.maximum(i, 0)
+    frac = x - np.floor(x)
+    out = (acc_arr[i] * (1.0 - frac) + acc_arr[i + 1] * frac) * G_GRAV
+    out[at_end] = acc_arr[-1] * G_GRAV
+    return out
+
+
+def _start_history(built: Built, folder: Path) -> None:
+    """Record the same nodes the step loop used to query, at 16 significant figures."""
+    arch = built.arch
+    n = arch.n_storey
+    mid_i = _mid_bay_index(arch)
+    disp_nodes = [built.col[(0, lev)] for lev in range(n + 1)]
+    if arch.walls:
+        disp_nodes.extend(built.col[(arch.n_bay, lev)] for lev in range(n + 1))
+    disp_nodes.extend(built.col[(built.centre_line, lev)] for lev in range(n + 1))
+    mid_nodes = [built.dia[("m", mid_i, lev)] for lev in range(1, n + 1)]
+    disp_nodes.extend(mid_nodes)
+    acc_nodes = [built.dia[(0, lev)] for lev in range(1, n + 1)]
+    acc_nodes.extend(mid_nodes)
+    common = ("-time", "-precision", 16)
+    ops.recorder(
+        "Node", "-file", str(folder / "disp.txt"), *common,
+        "-node", *disp_nodes, "-dof", 2, "disp",
+    )
+    ops.recorder(
+        "Node", "-file", str(folder / "acc.txt"), *common,
+        "-node", *acc_nodes, "-dof", 2, "accel",
+    )
+    ops.recorder(
+        "Node", "-file", str(folder / "reac.txt"), *common,
+        "-node", *built.base, "-dof", 2, "reaction",
+    )
+
+
+def _history_edps(built: Built, folder: Path, acc: list[float], dt_rec: float) -> dict:
+    """Peaks from the recorder files. Empty history leaves NaN demands."""
+    disp = _as_table(folder / "disp.txt")
+    accel = _as_table(folder / "acc.txt")
+    reac = _as_table(folder / "reac.txt")
+    nan = float("nan")
+    blank = {
+        "peak_base_shear_kN": nan,
+        "peak_wall_base_shear_kN": nan,
+        "peak_interior_col_shear_share": nan,
+        "peak_wall_roof_drift": nan,
+        "peak_wall_isd": nan,
+        "peak_column_isd": nan,
+        "peak_diaphragm_drift_m": nan,
+        "pfa_mid_g": nan,
+        "pfa_wall_g": nan,
+        "omega_d": nan,
+        "residual_wall_drift": nan,
+        "residual_column_drift": nan,
+        "drift_amp_ratio": nan,
+    }
+    if disp.size == 0 or accel.size == 0 or reac.size == 0:
+        return blank
+    arch = built.arch
+    n = arch.n_storey
+    height = arch.height
+    c0 = 1
+    wall0 = disp[:, c0:c0 + n + 1]
+    c0 += n + 1
+    if arch.walls:
+        wall2 = disp[:, c0:c0 + n + 1]
+        c0 += n + 1
+    else:
+        wall2 = wall0
+    centre = disp[:, c0:c0 + n + 1]
+    c0 += n + 1
+    mids = disp[:, c0:c0 + n]
+    roof = max(float(np.max(np.abs(wall0[:, -1]))), float(np.max(np.abs(wall2[:, -1])))) / height
+    wall_isd = max(
+        float(np.max(np.abs(np.diff(wall0, axis=1)) / STOREY_H)),
+        float(np.max(np.abs(np.diff(wall2, axis=1)) / STOREY_H)),
+    )
+    col_isd = float(np.max(np.abs(np.diff(centre, axis=1)) / STOREY_H))
+    chord = 0.5 * (wall0[:, 1:] + wall2[:, 1:])
+    peak_dia = float(np.max(np.abs(mids - chord)))
+    ground = _ground_on_times(acc, dt_rec, accel[:, 0])
+    a_wall = accel[:, 1:1 + n] + ground[:, None]
+    a_mid = accel[:, 1 + n:1 + 2 * n] + ground[:, None]
+    peak_acc_wall = float(np.max(np.abs(a_wall)))
+    peak_acc_mid = float(np.max(np.abs(a_mid)))
+    totals = reac[:, 1:].sum(axis=1)
+    abs_total = np.abs(totals)
+    at = int(np.argmax(abs_total))
+    if arch.walls:
+        wall_shear = reac[:, 1] + reac[:, 1 + arch.n_bay]
+        interior = totals - wall_shear
+        peak_wall_shear = float(np.max(np.abs(wall_shear)))
+    else:
+        # No walls. The frame base shear is the lateral-system base shear.
+        interior = totals
+        peak_wall_shear = float(np.max(abs_total))
+    share = float(abs(interior[at]) / abs_total[at]) if abs_total[at] > 0.0 else nan
+    return {
+        "peak_base_shear_kN": float(np.max(abs_total)),
+        "peak_wall_base_shear_kN": peak_wall_shear,
+        "peak_interior_col_shear_share": share,
+        "peak_wall_roof_drift": roof,
+        "peak_wall_isd": wall_isd,
+        "peak_column_isd": col_isd,
+        "peak_diaphragm_drift_m": peak_dia,
+        "pfa_mid_g": peak_acc_mid / G_GRAV,
+        "pfa_wall_g": peak_acc_wall / G_GRAV,
+        "omega_d": peak_acc_mid / peak_acc_wall if peak_acc_wall > 0.0 else nan,
+        "residual_wall_drift": abs(float(wall0[-1, -1])) / height,
+        "residual_column_drift": abs(float(centre[-1, -1])) / height,
+        "drift_amp_ratio": col_isd / wall_isd if wall_isd > 0.0 else nan,
+    }
+
+
 def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float = 0.01) -> dict:
     """Newmark on the committed-stiffness Rayleigh model. Substeps when Newton stalls."""
     t_modes = periods(3)
@@ -917,6 +1125,13 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     ops.algorithm("KrylovNewton")
     ops.integrator("Newmark", 0.5, 0.25)
     ops.analysis("Transient")
+    folder = Path(tempfile.mkdtemp(prefix="nltha_edp_"))
+    _start_history(built, folder)
+    wall_eles, col_eles = _member_tags(built)
+    wall_pts = _extreme_core_points(wall_fibers(), "wallcore")
+    col_pts = _extreme_core_points(column_fibers(1), "core")
+    peak_wall_strain = _min_fiber_strain(wall_eles, wall_pts)
+    peak_col_strain = _min_fiber_strain(col_eles, col_pts)
     t_end = dt_rec * (len(acc) - 1)
     t = 0.0
     step = dt_step
@@ -924,75 +1139,41 @@ def run_nltha(built: Built, accel_g: np.ndarray, dt_rec: float, dt_step: float =
     loosest = "NormDispIncr 1e-6"
     substeps = 0
     n_ok = 0
-    peak_wall_drift = 0.0
-    peak_wall_isd = 0.0
-    peak_col_isd = 0.0
-    peak_dia = 0.0
-    peak_acc_mid = 0.0
-    peak_acc_wall = 0.0
-    base_peak = 0.0
-    h = built.arch.height
-    storey = STOREY_H
-    centre = built.centre_line
-    mid_i = int(round(built.arch.length / 2.0 / BAY - 0.5))
-    mid_i = min(max(mid_i, 0), built.arch.n_bay - 1)
-    while t < t_end - 1.0e-8:
-        this = min(step, t_end - t)
-        ok, norm, _iters, test_name = _one_step(this)
-        if not ok:
-            step = this * 0.5
-            substeps += 1
-            if step < dt_step / 256.0:
-                return _failed(built, t_modes, max_norm, substeps, n_ok)
-            continue
-        t += this
-        n_ok += 1
-        max_norm = max(max_norm, norm)
-        if test_name != "NormDispIncr 1e-6":
-            loosest = test_name
-        step = min(dt_step, step * 1.25)
-        wall_u = [ops.nodeDisp(built.col[(0, lev)], 2) for lev in range(built.arch.n_storey + 1)]
-        if built.arch.walls:
-            wall_u2 = [ops.nodeDisp(built.col[(built.arch.n_bay, lev)], 2) for lev in range(built.arch.n_storey + 1)]
+    converged = False
+    try:
+        while t < t_end - 1.0e-8:
+            this = min(step, t_end - t)
+            ok, norm, _iters, test_name = _one_step(this)
+            if not ok:
+                step = this * 0.5
+                substeps += 1
+                if step < dt_step / 256.0:
+                    break
+                continue
+            t += this
+            n_ok += 1
+            max_norm = max(max_norm, norm)
+            if test_name != "NormDispIncr 1e-6":
+                loosest = test_name
+            step = min(dt_step, step * 1.25)
+            peak_wall_strain = _keep_min(peak_wall_strain, _min_fiber_strain(wall_eles, wall_pts))
+            peak_col_strain = _keep_min(peak_col_strain, _min_fiber_strain(col_eles, col_pts))
         else:
-            wall_u2 = wall_u
-        col_u = [ops.nodeDisp(built.col[(centre, lev)], 2) for lev in range(built.arch.n_storey + 1)]
-        peak_wall_drift = max(peak_wall_drift, abs(wall_u[-1]) / h, abs(wall_u2[-1]) / h)
-        for lev in range(built.arch.n_storey):
-            peak_wall_isd = max(peak_wall_isd, abs(wall_u[lev + 1] - wall_u[lev]) / storey)
-            peak_col_isd = max(peak_col_isd, abs(col_u[lev + 1] - col_u[lev]) / storey)
-        for lev in range(1, built.arch.n_storey + 1):
-            u_mid = ops.nodeDisp(built.dia[("m", mid_i, lev)], 2)
-            u_chord = 0.5 * (wall_u[lev] + wall_u2[lev])
-            peak_dia = max(peak_dia, abs(u_mid - u_chord))
-            g_now = _ground_acc(acc, dt_rec, t)
-            a_mid = ops.nodeAccel(built.dia[("m", mid_i, lev)], 2) + g_now
-            a_wall = ops.nodeAccel(built.dia[(0, lev)], 2) + g_now
-            peak_acc_mid = max(peak_acc_mid, abs(a_mid))
-            peak_acc_wall = max(peak_acc_wall, abs(a_wall))
-        ops.reactions()
-        shear = sum(ops.nodeReaction(node, 2) for node in built.base)
-        base_peak = max(base_peak, abs(shear))
-    u_res_wall = abs(ops.nodeDisp(built.col[(0, built.arch.n_storey)], 2)) / h
-    u_res_col = abs(ops.nodeDisp(built.col[(centre, built.arch.n_storey)], 2)) / h
-    return {
-        "converged": True,
-        "T_s": t_modes,
-        "max_unbalance": max_norm,
-        "convergence_test": loosest,
-        "substeps": substeps,
-        "n_steps": n_ok,
-        "peak_base_shear_kN": base_peak,
-        "peak_wall_roof_drift": peak_wall_drift,
-        "peak_wall_isd": peak_wall_isd,
-        "peak_column_isd": peak_col_isd,
-        "peak_diaphragm_drift_m": peak_dia,
-        "pfa_mid_g": peak_acc_mid / G_GRAV,
-        "pfa_wall_g": peak_acc_wall / G_GRAV,
-        "omega_d": peak_acc_mid / peak_acc_wall if peak_acc_wall > 0 else float("nan"),
-        "residual_wall_drift": u_res_wall,
-        "residual_column_drift": u_res_col,
-    }
+            converged = True
+        ops.remove("recorders")
+        edps = _history_edps(built, folder, acc, dt_rec)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    edps["converged"] = converged
+    edps["T_s"] = t_modes
+    edps["max_unbalance"] = max_norm
+    edps["convergence_test"] = loosest
+    edps["substeps"] = substeps
+    edps["n_steps"] = n_ok
+    edps["peak_wall_core_strain"] = peak_wall_strain
+    edps["peak_col_core_strain"] = peak_col_strain
+    edps["residual_midspan_drift"] = edps["residual_column_drift"]
+    return edps
 
 
 def _write_accel_file(accel_g: np.ndarray) -> Path:
@@ -1324,7 +1505,8 @@ def prepare_case(name: str, variant: str) -> tuple[Built, list[float]]:
 
 def worker(payload: dict) -> dict:
     """One NLTHA. Safe to call inside a process pool: OpenSees state starts clean."""
-    os.environ["OMP_NUM_THREADS"] = "1"
+    for _key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ[_key] = "1"
     model, modes = prepare_case(payload["name"], payload["variant"])
     # gravity() already ran and loadConst reset the clock. Eigen too, via prepare.
     # periods() wipes the analysis but not the model. Rebuild the transient on `model`.

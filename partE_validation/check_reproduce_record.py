@@ -96,8 +96,11 @@ def main():
         "__init__.py",
         "coupling_regime.py",
         "diaphragm_audit.py",
+        "error_law.py",
         "ground_motions.py",
         "rc_frame_nonlinear.py",
+        "run_nltha_matrix.py",
+        "verification_curves.py",
         "wall_frame_nltha.py",
     }
     names_c = {path.name for path in (ROOT / "partC_building").iterdir() if path.name != "__pycache__"}

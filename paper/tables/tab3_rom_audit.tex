@@ -1,0 +1,17 @@
+\begin{table}
+\centering
+\caption{CalculiX S8R continuum against the Timoshenko beam, the X-strut panels and the w-locked shell. The building uses the 0.50 m X-strut factor 1.1274 and the w-lock factor 0.4825.}
+\label{tab:rom-audit}
+\small
+\begin{tabular}{llrrl}
+\toprule
+Record & Case & Continuum $d$ (mm) & ROM $d$ (mm) & Error \\
+\midrule
+wlock & flat, w locked 60.0 & 0.00759 & 0.00782 & -2.93\% \\
+wlock & rise 0.60, w locked 54.9 & 0.00841 & 0.01743 & -51.75\% \\
+xstrut & flat shell vs Timoshenko & 0.11915 & 0.11939 & -0.20\% \\
+xstrut & X-strut panel 1.00 m & 0.11915 & 0.13087 & +9.83\% \\
+xstrut & X-strut panel 0.50 m & 0.11915 & 0.13433 & +12.74\% \\
+\bottomrule
+\end{tabular}
+\end{table}

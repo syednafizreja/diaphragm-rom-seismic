@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-27, eleven-record wall-frame matrix
+
+Finished the 605-run matrix from the journal. 603 rows were already saved. The two missing MCE rows on dual_L4_3s hit the 120 s cap and are stored as timeouts. 444 of 605 converged. The most compressive converged core strain is -6.01462398699617. dual_L4_3s w-lock median mid-span drift error is 20.35703250861643 % at both intensities. dual_L4_6s w-lock is 4.425914051581644 % at 0.25 g and 2.7920683459778197 % at 0.35 g. The two-DOF law has R^2 0.1566041550304026. Wrote the seven figures, the graphical abstract, the five tables, the facts lock and the SHA-256 list. The engine smoke reads the matrix. The printed CalculiX files were not rerun. The README still says Part C is not started.
+
 ## 2026-11-27, measured class-B suite and softening hinges
 
 Replaced the far-field scale-5 suite with 11 open CC-BY 3.0 IT records, each EC8 site class B from a measured Vs30 in [360, 800] m/s. Natural PGA runs from 0.126168 g to 0.488549 g. Design scale factors run from 0.500000 to 2.500000. At ag = 0.35 g they run from 0.500000 to 3.500000. Minimum mean Sa/Se is 0.9000 at ag = 0.25 g and 0.8999999999999999 at ag = 0.35 g, on [0.037459, 1.238999] s. Cover concrete falls from -30 MPa to -6 MPa. The confined cores fall to 0.20 of their Mander peaks. Wall-base Lp is 1.620832 m at 3 storeys and 1.840832 m at 6. Column Lp is 0.345832 m. K_d matches the Timoshenko form on every plan. Td/Tw is 0.1077, 0.9465, 0.3211, 1.3684, 0.4642, 1.8602 and 0.6310. Smoke is 22/22 on IT-2016 2016 HGE with residual 1.000e-06. The 11-record matrix was not run. The printed CalculiX files were not rerun. The README still says Part C is not started.

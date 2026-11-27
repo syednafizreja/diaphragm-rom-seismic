@@ -1,5 +1,15 @@
 # Handoff
 
+## 2026-11-27, eleven-record wall-frame matrix
+
+Chunk P3-2 is in. The journal already held 603 of the 605 keys, with no duplicate. DBE at 0.25 g was 385 of 385. Bounding MCE at 0.35 g was 218 of 220. The two missing rows are dual_L4_3s, gm 5, rom_xstrut and dual_L4_3s, gm 8, rom_wlock, both at 0.35 g. They were submitted on 6 workers with a 120 s cap and silenced OpenSees output. Both hit the cap and are stored as timeouts. The other 603 analyses were not repeated. 444 of 605 converged. The most compressive confined core strain on a converged run is -6.01462398699617, on bare_3s at 0.35 g, gm 1, s8r_cracked, column core.
+
+Median mid-span drift error against uncracked S8R: dual_L4_3s rom_wlock 20.35703250861643 % at 0.25 g and at 0.35 g, n 7; rom_xstrut -2.39676159551583 %, n 7. dual_L4_6s rom_wlock 4.425914051581644 % at 0.25 g, n 7, and 2.7920683459778197 % at 0.35 g, n 6; rom_xstrut -1.9622645143745645 % at 0.25 g, n 7, and -1.7267103107608959 % at 0.35 g, n 6.
+
+The chosen law is two_dof, R^2 0.1566041550304026, RMSE 30.18101019970701 percentage points, n 44. Appendage R^2 is -6.591918016457457. At the median tested alpha 0.25885749504164896, the two-DOF Td/Tw crossings are: rigid -10% 0.3188258688337846 and -20% 0.4612290701775405; w-lock -10% 1.103799519754821, +5% 0.20339148703987772, +10% 0.27399798543407444; cracked -10% 1.1532908484640787, +5% 0.21013794823163112, +10% 0.2832470909488918. The X-strut curve does not cross -10%, -20%, +5% or +10% on the sampled range. The 11 records are site class B, licence CC-BY3_0-IT, scale factors 0.500000 to 2.500000 at 0.25 g and 0.500000 to 3.500000 at 0.35 g.
+
+Smoke is 22/22, read from nltha_matrix_full.csv on IT-2016 2016 HGE. dual_L4_3s peak mid-span drift, rom_wlock against uncracked S8R, is 29.6014%. check_suite.py, check_nonlinear_frame.py and check_nltha_engine.py exited 0. The printed CalculiX files were not rerun. The README still says Part C is not started.
+
 ## 2026-11-27, measured class-B suite and softening hinges
 
 Chunk P3-1b is in. The 11-record matrix is not run. That is still Chunk P3-2. The README row for Part C still says not started. The printed CalculiX files were not rerun.
