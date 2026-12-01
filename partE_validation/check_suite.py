@@ -1,7 +1,7 @@
 """Run the printed-record checks, and require the README to name each one.
 
 Every relative link in the Markdown files has to resolve inside this
-repository. The record has 84. Does not call CalculiX or OpenSees. Does not
+repository. The record has 87. Does not call CalculiX or OpenSees. Does not
 write the prints, and does not read the floor page.
 check_nonlinear_frame.py is the OpenSees frame check. It is not one of the
 ten printed-record checks, and this suite does not run it.
@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
 LINK = re.compile(r'\[[^\]]*\]\(([^)]+)\)|src="([^"]+)"|srcset="([^"]+)"')
-RELATIVE_LINKS = 84
+RELATIVE_LINKS = 87
 
 
 def relative_links(problems):

@@ -1,5 +1,7 @@
 # diaphragm-rom-seismic
 
+![An S8R vault over one bay of a wall-frame, with a beam under the vault, an X-strut in the storey below, and a w-lock on the vault springs. Nine of eleven rung-4 rows are outside 5%. The anchor ratios sit on the plateau. 588 of 605 analyses converge.](assets/hero.svg)
+
 CalculiX S8R diaphragm audit, and a finished OpenSeesPy nonlinear time-history benchmark on seven reinforced concrete archetypes.
 
 ## Question
@@ -7,6 +9,8 @@ CalculiX S8R diaphragm audit, and a finished OpenSeesPy nonlinear time-history b
 A shell floor is often replaced by a Timoshenko beam, an X-strut grid, or a rigid diaphragm. How far are those models from a CalculiX S8R continuum, and when does that stiffness error change mid-span drift in a yielding reinforced concrete wall-frame?
 
 ## Benchmark
+
+![Four pieces of the benchmark. The w-lock rise is -51.75%, and 9 of 11 rung-4 rows are outside 5%. The X-strut panels are +9.83% and +12.74%. Free S8R, the beam and w-locked S8R deflect 0.02018 mm, 0.01743 mm and 0.00841 mm. The cross keeps Et/(E T) 0.38984 against the smooth shell at 0.40763, and H1 stays open. The largest 50% shift is 12.878585% at alpha 0.01, and alpha_crit is 0.04429227676355003. The anchors are 66.558, 57.722 and 28.861. On the four long plans the X-strut median is +2.05% to +5.68% and the w-lock median is -8.00% to -27.04%. The rounded fit is R^2 0.715 and RMSE 11.42 percentage points.](assets/pieces.svg)
 
 The building multiplies uncracked diaphragm stiffness by the S8R stiffness ratios. Free S8R on the 0.60 m rise deflects 0.02018 mm, the Timoshenko beam deflects 0.01743 mm, and w-locked S8R deflects 0.00841 mm. The 0.50 m X-strut ratio is 0.88699471. The w-lock ratio against free S8R is 2.39952438. The printed -51.75% remains the locked shell against the beam, and that stiffness ratio is 2.0725.
 
@@ -44,6 +48,8 @@ The threshold is the upper log interpolation in [results/coupling_threshold.json
 <tr><td>Elastic base-shear relative error</td><td>2.457e-9</td><td>results/pushover_metrics.json</td></tr>
 </table>
 
+![Limits and checks. H1 stays open. The +/-1.5% reversal did not finish, and +/-2.0% was not run. The factor nu is not applied. There is no carbon search in this repository. An elongated plan or a stiff perimeter bay can enter the band. This moment frame, at alpha 29 to 67, does not. The checks read the printed files and do not rerun the 605 analyses.](assets/limits.svg)
+
 The +/-1.5% reversal did not finish, and +/-2.0% was not run. Damage-limitation markers on the pushover are the roof drifts where the peak interstorey drift first passes 0.005, 0.0075 and 0.010. The factor nu is not applied.
 
 ## Figures
@@ -64,6 +70,7 @@ PNG at 300 dpi and a PDF of the same figure are in [figures/](figures/). Drawn b
 - `partE_validation`: the ten printed-record checks, and `check_nonlinear_frame.py` for the frame and the sweep.
 - `results`: CSV and JSON from those runs.
 - `figures`: the three plots above.
+- `assets`: the three boards on this page, drawn by `scripts/make_readme_boards.py`.
 - `docs`: the methods log and the preprint. The original brief is `brief.md`.
 
 `partD_optimise` and `explorer` are not in this repository. Whole-building carbon optimisation stays in ShellBench.
@@ -282,7 +289,7 @@ PYTHONPATH=. python partE_validation/check_suite.py
 
 `check_stress_field.py` reads `smooth_gravity_stress.dat` and `smooth_gravity_stress_030.dat`. Element 221, points 1 to 4, matches one crown face in the stress-line file, and points 5 to 8 match the other. The 0.75 m print names the same rise 0.60 m gate. The two in-plane stresses on each point agree. It does not call CalculiX and it does not write those files.
 
-`check_suite.py` runs those printed-record checks. The README names each one. The 84 relative links in the Markdown files resolve inside this repository. It does not call CalculiX or OpenSees and it does not write the prints.
+`check_suite.py` runs those printed-record checks. The README names each one. The 87 relative links in the Markdown files resolve inside this repository. It does not call CalculiX or OpenSees and it does not write the prints.
 
 **3. Figures**
 

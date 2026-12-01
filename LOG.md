@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-01, README boards
+
+Drew `assets/hero.svg`, `assets/pieces.svg` and `assets/limits.svg` with `scripts/make_readme_boards.py`. The still drawing is the figure. Cyan moves, and sand marks a limit. The coupling curve is the printed `shift_half_pct` column. The bay-record sentences stay. The relative-link count is 87. The printed CalculiX files were not rerun.
+
 ## 2026-11-28, Zenodo DOI for the v1.0.0 archive
 
 Published GitHub release v1.0.0 on main. Zenodo minted https://doi.org/10.5281/zenodo.24598960. Replaced the pending archive line in the manuscript, the declarations, the cover letter and the README. Tectonic compiled `paper/main.pdf` at 36 pages. The flat Elsevier bundle was rebuilt and compiled the same way. The printed CalculiX files were not rerun.

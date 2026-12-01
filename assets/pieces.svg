@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 528" role="img">
+  <title>Four pieces. S8R audit -51.75%. Recorded bay 0.38984. Coupling on the plateau. 588 of 605 analyses converge.</title>
+  <desc>The w-lock rise is -51.75%, and 9 of 11 rung-4 rows are outside 5%. The X-strut panels are +9.83% and +12.74%. Free S8R, the beam and w-locked S8R deflect 0.02018 mm, 0.01743 mm and 0.00841 mm. The cross Et/(E T) is 0.38984 against the smooth shell at 0.40763, and H1 stays open. The largest 50% shift is 12.878585% at alpha 0.01. alpha_crit is 0.04429227676355003. The anchors are 66.558, 57.722 and 28.861. On the four long plans the X-strut median is +2.05% to +5.68% and the w-lock median is -8.00% to -27.04%. The ductility-adjusted fit rounds to R^2 0.715 and RMSE 11.42 percentage points.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0 H0 V24" fill="none" stroke="#121a26" stroke-width="1"/>
+    </pattern>
+    <clipPath id="board"><rect width="1200" height="528" rx="22"/></clipPath></defs>
+  <style>
+    .eye { fill: #66778a; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: 2.4px; }
+    .name { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 30px; }
+    .sentence { fill: #93a0b0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; }
+    .result { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 18px; }
+    .stat { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 28px; }
+    .title { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 22px; }
+    .note { fill: #93a0b0; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; }
+    .sandnote { fill: #d2c0a0; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 16px; }
+    .label { fill: #66778a; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: 1.1px; }
+    .index { fill: #66778a; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: 1.6px; }
+    .steel { fill: none; stroke: #7f93a3; stroke-width: 1.15; stroke-linejoin: round; }
+    .member { fill: none; stroke: #c5d0d8; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: square; }
+    .pin { fill: #101820; stroke: #7f93a3; stroke-width: 1; }
+    .wall { fill: #121a26; stroke: #7f93a3; stroke-width: 1.4; }
+    .glint { fill: none; stroke: #d8f7f6; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 18 160; animation: glide 5.2s linear infinite; }
+    .ridge { fill: none; stroke: #9fd8dc; stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: 16 220; animation: glide 4.6s linear infinite; }
+    .bead { fill: #d8f7f6; }
+    .halo { fill: #9fd8dc; opacity: 0.28; }
+    .live { fill: #9fd8dc; animation: blink 2.8s ease-in-out infinite; }
+    .scan { fill: #d8f7f6; opacity: 0.22; }
+    .sandline { fill: none; stroke: #d2c0a0; stroke-width: 1.4; stroke-linecap: round; }
+    .sandmove { fill: none; stroke: #d2c0a0; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 10 90; animation: glide 7s linear infinite; }
+    .bar { fill: #7f93a3; }
+    .rest { fill: #d2c0a0; }
+    .curve { fill: none; stroke: #c5d0d8; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+    .tick { fill: none; stroke: #314458; stroke-width: 1; }
+    .band { fill: #d2c0a0; opacity: 0.16; }
+    @keyframes glide { to { stroke-dashoffset: -178; } }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .glint, .ridge, .live, .scan, .sandmove {
+        animation: none;
+      }
+      .mover { display: none; }
+    }</style>
+  
+    <g clip-path="url(#board)">
+    <rect width="1200" height="528" fill="#07090f"/>
+    <rect width="1200" height="528" fill="url(#grid)"/>
+    <path class="tick" d="M28 28 H72 M28 28 V72 M1172 28 H1128 M1172 28 V72 M28 500 H72 M28 500 V456 M1172 500 H1128 M1172 500 V456"/>
+    <circle class="live" cx="36" cy="36" r="3.2"/>
+    <text class="eye" x="48" y="40">FOUR PIECES</text>
+    <circle class="mover" r="3.2" cy="48" fill="#9fd8dc"><animate attributeName="cx" dur="16s" repeatCount="indefinite" values="159;159;453;453;747;747;1041;1041;159" keyTimes="0;0.20;0.26;0.45;0.51;0.70;0.76;0.95;1"/></circle>
+    <g transform="translate(20 56)">
+      <rect width="278" height="448" rx="18" fill="#0c121b" stroke="#243246"/>
+      <text class="index" x="18.0" y="36.0">01</text>
+      <text class="title" x="18.0" y="72.0">S8R audit</text>
+      <text class="stat" x="18.0" y="114.0">-51.75%</text>
+      <text class="note" x="18.0" y="140.0">locked shell against the beam</text>
+      <text class="label" x="18.0" y="180.0">free</text>
+      <rect class="bar" x="78" y="168" width="112.0" height="16" rx="2"/>
+      <text class="note" x="198.0" y="180.0">0.02018</text>
+      <text class="label" x="18.0" y="216.0">beam</text>
+      <rect class="bar" x="78" y="204" width="96.7" height="16" rx="2"/>
+      <text class="note" x="198.0" y="216.0">0.01743</text>
+      <text class="label" x="18.0" y="252.0">w-lock</text>
+      <rect class="bar" x="78" y="240" width="46.7" height="16" rx="2"/>
+      <text class="note" x="198.0" y="252.0">0.00841</text>
+      <path class="ridge mover" d="M78 168 H190"><animate attributeName="d" dur="4.8s" repeatCount="indefinite" values="M78 168 H150;M78 204 H150;M78 240 H130;M78 168 H150"/></path>
+      <text class="note" x="18.0" y="330.0">9 of 11 outside 5%</text>
+      <text class="note" x="18.0" y="358.0">X-strut +9.83% and +12.74%</text>
+      <text class="sandnote" x="18.0" y="386.0" fill="#d2c0a0">both panels fail 5%</text>
+    </g>
+    <g transform="translate(314 56)">
+      <rect width="278" height="448" rx="18" fill="#0c121b" stroke="#243246"/>
+      <text class="index" x="18.0" y="36.0">02</text>
+      <text class="title" x="18.0" y="72.0">Recorded bay</text>
+      <text class="stat" x="18.0" y="114.0">0.38984</text>
+      <text class="note" x="18.0" y="140.0">cross Et/(E T), rise 0.60 m</text>
+      <path d="M 60.0 222.0 L 75.8 205.4 L 91.6 192.6 L 107.4 183.4 L 123.2 177.8 L 139.0 176.0 L 154.8 177.8 L 170.6 183.4 L 186.4 192.6 L 202.2 205.4 L 218.0 222.0" class="steel"/>
+      <path d="M 57.0 225.5 L 73.4 208.9 L 89.8 196.1 L 106.2 186.9 L 122.6 181.3 L 139.0 179.5 L 155.4 181.3 L 171.8 186.9 L 188.2 196.1 L 204.6 208.9 L 221.0 225.5" class="steel"/>
+      <path d="M 54.0 229.0 L 71.0 212.4 L 88.0 199.6 L 105.0 190.4 L 122.0 184.8 L 139.0 183.0 L 156.0 184.8 L 173.0 190.4 L 190.0 199.6 L 207.0 212.4 L 224.0 229.0" class="steel"/>
+      <path d="M 51.0 232.5 L 68.6 215.9 L 86.2 203.1 L 103.8 193.9 L 121.4 188.3 L 139.0 186.5 L 156.6 188.3 L 174.2 193.9 L 191.8 203.1 L 209.4 215.9 L 227.0 232.5" class="steel"/>
+      <path d="M 48.0 236.0 L 66.2 219.4 L 84.4 206.6 L 102.6 197.4 L 120.8 191.8 L 139.0 190.0 L 157.2 191.8 L 175.4 197.4 L 193.6 206.6 L 211.8 219.4 L 230.0 236.0" class="steel"/>
+      <path d="M 60.0 222.0 L 57.0 225.5 L 54.0 229.0 L 51.0 232.5 L 48.0 236.0" class="steel"/>
+      <path d="M 75.8 205.4 L 73.4 208.9 L 71.0 212.4 L 68.6 215.9 L 66.2 219.4" class="steel"/>
+      <path d="M 91.6 192.6 L 89.8 196.1 L 88.0 199.6 L 86.2 203.1 L 84.4 206.6" class="steel"/>
+      <path d="M 107.4 183.4 L 106.2 186.9 L 105.0 190.4 L 103.8 193.9 L 102.6 197.4" class="steel"/>
+      <path d="M 123.2 177.8 L 122.6 181.3 L 122.0 184.8 L 121.4 188.3 L 120.8 191.8" class="steel"/>
+      <path d="M 139.0 176.0 L 139.0 179.5 L 139.0 183.0 L 139.0 186.5 L 139.0 190.0" class="steel"/>
+      <path d="M 154.8 177.8 L 155.4 181.3 L 156.0 184.8 L 156.6 188.3 L 157.2 191.8" class="steel"/>
+      <path d="M 170.6 183.4 L 171.8 186.9 L 173.0 190.4 L 174.2 193.9 L 175.4 197.4" class="steel"/>
+      <path d="M 186.4 192.6 L 188.2 196.1 L 190.0 199.6 L 191.8 203.1 L 193.6 206.6" class="steel"/>
+      <path d="M 202.2 205.4 L 204.6 208.9 L 207.0 212.4 L 209.4 215.9 L 211.8 219.4" class="steel"/>
+      <path d="M 218.0 222.0 L 221.0 225.5 L 224.0 229.0 L 227.0 232.5 L 230.0 236.0" class="steel"/>
+      <path d="M 48.0 236.0 L 66.2 219.4 L 84.4 206.6 L 102.6 197.4 L 120.8 191.8 L 139.0 190.0 L 157.2 191.8 L 175.4 197.4 L 193.6 206.6 L 211.8 219.4 L 230.0 236.0" class="ridge"/>
+      <path d="M 124.0 194.0 L 154.0 232.0" class="steel"/>
+      <path d="M 154.0 194.0 L 124.0 232.0" class="steel"/>
+      <path d="M 124.0 194.0 L 154.0 232.0" class="glint"/>
+      <path d="M48 246 H230" class="tick"/>
+      <text class="label" x="48.0" y="264.0">flat plate 1.00000</text>
+      <text class="note" x="18.0" y="330.0">smooth shell 0.40763</text>
+      <text class="sandnote" x="18.0" y="358.0" fill="#d2c0a0">H1 stays open</text>
+    </g>
+    <g transform="translate(608 56)">
+      <rect width="278" height="448" rx="18" fill="#0c121b" stroke="#243246"/>
+      <text class="index" x="18.0" y="36.0">03</text>
+      <text class="title" x="18.0" y="72.0">Coupling</text>
+      <text class="stat" x="18.0" y="114.0">29 to 67</text>
+      <text class="note" x="18.0" y="140.0">anchor alpha, on the plateau</text>
+      <path class="sandline" d="M 28.0 250.0 H 256.0"/>
+      <rect class="band" x="59.3" y="286.0" width="63.7" height="4"/>
+      <text class="label" x="28.0" y="170.0" fill="#d2c0a0">5%</text>
+      <path class="tick" d="M 224.1 278.0 H 237.1"/>
+      <text class="label" x="230.6" y="308.0" text-anchor="middle">anchors</text>
+      <path class="curve" d="M 28.0 284.4 L 45.1 273.7 L 63.9 242.3 L 99.8 187.0 L 110.6 194.4 L 121.4 246.0 L 127.8 261.8 L 132.2 268.6 L 135.7 273.6 L 147.7 275.9 L 159.7 280.3 L 171.6 286.0 L 183.6 288.0 L 195.6 289.0 L 207.5 289.4 L 219.5 289.7 L 224.1 289.8 L 231.5 289.8 L 234.9 289.9 L 237.1 289.9 L 243.4 289.6"/>
+      <path id="shift" d="M 28.0 284.4 L 45.1 273.7 L 63.9 242.3 L 99.8 187.0 L 110.6 194.4 L 121.4 246.0 L 127.8 261.8 L 132.2 268.6 L 135.7 273.6 L 147.7 275.9 L 159.7 280.3 L 171.6 286.0 L 183.6 288.0 L 195.6 289.0 L 207.5 289.4 L 219.5 289.7 L 224.1 289.8 L 231.5 289.8 L 234.9 289.9 L 237.1 289.9 L 243.4 289.6" fill="none" stroke="none"/>
+      <circle class="halo mover" r="6">
+        <animateMotion dur="8s" repeatCount="indefinite">
+          <mpath href="#shift" xlink:href="#shift"/>
+        </animateMotion>
+      </circle>
+      <circle class="bead mover" r="2.8">
+        <animateMotion dur="8s" repeatCount="indefinite">
+          <mpath href="#shift" xlink:href="#shift"/>
+        </animateMotion>
+      </circle>
+      <text class="note" x="18.0" y="330.0">12.878585% at alpha 0.01</text>
+      <text class="note" x="18.0" y="358.0">alpha_crit 0.04429227676355003</text>
+      <text class="sandnote" x="18.0" y="386.0" fill="#d2c0a0">above it the shift falls</text>
+    </g>
+    <g transform="translate(902 56)">
+      <rect width="278" height="448" rx="18" fill="#0c121b" stroke="#243246"/>
+      <text class="index" x="18.0" y="36.0">04</text>
+      <text class="title" x="18.0" y="72.0">Wall-frame</text>
+      <text class="stat" x="18.0" y="114.0">588 of 605</text>
+      <text class="note" x="18.0" y="140.0">analyses converge</text>
+      <rect class="bar" x="18" y="176" width="233.3" height="14" rx="2"/>
+      <rect class="rest" x="251.3" y="176" width="6.7" height="14" rx="2"/>
+      <path class="ridge mover" d="M18 183 H251.3">
+        <animate attributeName="d" dur="5s" repeatCount="indefinite"
+          values="M18 183 H40;M18 183 H251.3;M18 183 H40"/>
+      </path>
+      <text class="label" x="18.0" y="210.0">converge</text>
+      <text class="label" x="258.0" y="210.0" text-anchor="end" fill="#d2c0a0">not converged</text>
+      <text class="note" x="18.0" y="330.0">X-strut +2.05% to +5.68%</text>
+      <text class="note" x="18.0" y="358.0">w-lock -8.00% to -27.04%</text>
+      <text class="note" x="18.0" y="386.0">R^2 0.715</text>
+      <text class="note" x="18.0" y="414.0">RMSE 11.42 percentage points</text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="527" rx="22" fill="none" stroke="#243246"/>
+</svg>

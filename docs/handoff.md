@@ -1,5 +1,9 @@
 # Handoff
 
+## 2026-12-01, README boards
+
+The public page opens on three SVG boards in `assets/`, drawn by `scripts/make_readme_boards.py`. The hero is one wall-frame bay: an S8R vault, the beam under it, an X-strut in the storey below, and a w-lock on the springs. The pieces board carries the S8R audit, the recorded bay, the coupling sweep and the 605-run matrix. The limits board marks H1, the unfinished reversals, the missing carbon search and the anchor plateau. Motion is CSS and SMIL inside each SVG and stops under prefers-reduced-motion. The numbers are the ones already in the README and in `results/coupling_regime_sweep.csv`. The bay-record sentences stay. Three image links raise the relative-link count from 84 to 87. The printed CalculiX files were not rerun. Do not commit `results/nltha_matrix_retry.log` or `results/nltha_matrix_run.log`.
+
 ## 2026-11-28, Zenodo DOI on the v1.0.0 archive
 
 GitHub release `v1.0.0` is published on `main` at 714addc. Zenodo archived it as https://doi.org/10.5281/zenodo.24598960 (record 24598960, concept 24598959). That DOI is in `paper/main.tex`, `paper/submission/declarations.txt`, `paper/submission/cover_letter.txt` and `README.md`. The tag does not contain this DOI edit. Tectonic compiled `paper/main.pdf` at 36 pages with no overfull box. The flat bundle `paper/submission/em_latex_source.zip` was rebuilt from the current Table 5, Figure 3 and Figure 5, compiled in a temporary folder at 36 pages, and that folder was deleted. Do not commit `results/nltha_matrix_retry.log` or `results/nltha_matrix_run.log`.

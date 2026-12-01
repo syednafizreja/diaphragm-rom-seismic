@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 500" role="img">
+  <title>diaphragm-rom-seismic. Nine of eleven rung-4 rows are outside 5%. The anchor ratios sit on the plateau. 588 of 605 analyses converge.</title>
+  <desc>An S8R vault over one bay of a wall-frame, a Timoshenko beam under the vault, an X-strut in the storey below, and a w-lock on the vault springs.</desc>
+  <defs>
+    
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0 H0 V24" fill="none" stroke="#121a26" stroke-width="1"/>
+    </pattern>
+    <clipPath id="board"><rect width="1200" height="500" rx="22"/></clipPath>
+    <clipPath id="stage"><rect x="548" y="24" width="620" height="452" rx="16"/></clipPath>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9fd8dc" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#d8f7f6" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#9fd8dc" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .eye { fill: #66778a; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: 2.4px; }
+    .name { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 30px; }
+    .sentence { fill: #93a0b0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; }
+    .result { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 18px; }
+    .stat { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 28px; }
+    .title { fill: #f4f1ea; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 22px; }
+    .note { fill: #93a0b0; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; }
+    .sandnote { fill: #d2c0a0; font-family: Georgia, Palatino, "Times New Roman", serif; font-size: 16px; }
+    .label { fill: #66778a; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: 1.1px; }
+    .index { fill: #66778a; font-family: "Segoe UI Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: 1.6px; }
+    .steel { fill: none; stroke: #7f93a3; stroke-width: 1.15; stroke-linejoin: round; }
+    .member { fill: none; stroke: #c5d0d8; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: square; }
+    .pin { fill: #101820; stroke: #7f93a3; stroke-width: 1; }
+    .wall { fill: #121a26; stroke: #7f93a3; stroke-width: 1.4; }
+    .glint { fill: none; stroke: #d8f7f6; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 18 160; animation: glide 5.2s linear infinite; }
+    .ridge { fill: none; stroke: #9fd8dc; stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: 16 220; animation: glide 4.6s linear infinite; }
+    .bead { fill: #d8f7f6; }
+    .halo { fill: #9fd8dc; opacity: 0.28; }
+    .live { fill: #9fd8dc; animation: blink 2.8s ease-in-out infinite; }
+    .scan { fill: #d8f7f6; opacity: 0.22; }
+    .sandline { fill: none; stroke: #d2c0a0; stroke-width: 1.4; stroke-linecap: round; }
+    .sandmove { fill: none; stroke: #d2c0a0; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 10 90; animation: glide 7s linear infinite; }
+    .bar { fill: #7f93a3; }
+    .rest { fill: #d2c0a0; }
+    .curve { fill: none; stroke: #c5d0d8; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+    .tick { fill: none; stroke: #314458; stroke-width: 1; }
+    .band { fill: #d2c0a0; opacity: 0.16; }
+    @keyframes glide { to { stroke-dashoffset: -178; } }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .glint, .ridge, .live, .scan, .sandmove {
+        animation: none;
+      }
+      .mover { display: none; }
+    }</style>
+  
+    <g clip-path="url(#board)">
+    <rect width="1200" height="500" fill="#07090f"/>
+    <rect width="1200" height="500" fill="url(#grid)"/>
+    <path class="tick" d="M28 28 H72 M28 28 V72 M1172 28 H1128 M1172 28 V72 M28 472 H72 M28 472 V428 M1172 472 H1128 M1172 472 V428"/>
+    <circle class="live" cx="48" cy="68" r="3.4"/>
+    <text class="eye" x="62" y="72">DIAPHRAGM</text>
+    <text class="name" x="48.0" y="118.0">diaphragm-rom-seismic</text>
+      <text class="sentence" x="48.0" y="168.0">An S8R diaphragm audit, and a finished</text>
+      <text class="sentence" x="48.0" y="190.0">nonlinear time-history benchmark on seven</text>
+      <text class="sentence" x="48.0" y="212.0">reinforced concrete archetypes.</text>
+      <text class="result" x="48.0" y="278.0">Nine of eleven rung-4 rows are outside 5%.</text>
+      <text class="result" x="48.0" y="314.0">The anchor ratios sit on the plateau.</text>
+      <text class="result" x="48.0" y="350.0">588 of 605 analyses converge.</text>
+    <g clip-path="url(#stage)">
+      <rect x="548" y="24" width="620" height="452" fill="#0c121b"/>
+      <rect class="scan mover" x="548" y="40" width="620" height="1.4">
+        <animate attributeName="y" values="40;460;40" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect class="mover" x="548" y="24" width="90" height="452" fill="url(#sheen)">
+        <animate attributeName="x" values="500;1120" dur="8s" repeatCount="indefinite"/>
+      </rect>
+      <text class="eye" x="572" y="58">WALL-FRAME</text>
+      <rect class="wall" x="592" y="156" width="72" height="248"/>
+      <path class="member" d="M 592.0 156.0 L 1104.0 156.0"/>
+      <path class="member" d="M 592.0 286.0 L 1104.0 286.0"/>
+      <path class="member" d="M 592.0 404.0 L 1104.0 404.0"/>
+      <path class="member" d="M 1104.0 156.0 L 1104.0 404.0"/>
+      <path d="M 620 416 H 636 L 628 404 Z" class="pin"/><path d="M 1096 416 H 1112 L 1104 404 Z" class="pin"/>
+      <path d="M 760.0 250.0 L 788.8 232.7 L 817.6 219.3 L 846.4 209.7 L 875.2 203.9 L 904.0 202.0 L 932.8 203.9 L 961.6 209.7 L 990.4 219.3 L 1019.2 232.7 L 1048.0 250.0" class="steel"/>
+      <path d="M 757.0 253.5 L 786.4 236.2 L 815.8 222.8 L 845.2 213.2 L 874.6 207.4 L 904.0 205.5 L 933.4 207.4 L 962.8 213.2 L 992.2 222.8 L 1021.6 236.2 L 1051.0 253.5" class="steel"/>
+      <path d="M 754.0 257.0 L 784.0 239.7 L 814.0 226.3 L 844.0 216.7 L 874.0 210.9 L 904.0 209.0 L 934.0 210.9 L 964.0 216.7 L 994.0 226.3 L 1024.0 239.7 L 1054.0 257.0" class="steel"/>
+      <path d="M 751.0 260.5 L 781.6 243.2 L 812.2 229.8 L 842.8 220.2 L 873.4 214.4 L 904.0 212.5 L 934.6 214.4 L 965.2 220.2 L 995.8 229.8 L 1026.4 243.2 L 1057.0 260.5" class="steel"/>
+      <path d="M 748.0 264.0 L 779.2 246.7 L 810.4 233.3 L 841.6 223.7 L 872.8 217.9 L 904.0 216.0 L 935.2 217.9 L 966.4 223.7 L 997.6 233.3 L 1028.8 246.7 L 1060.0 264.0" class="steel"/>
+      <path d="M 760.0 250.0 L 757.0 253.5 L 754.0 257.0 L 751.0 260.5 L 748.0 264.0" class="steel"/>
+      <path d="M 788.8 232.7 L 786.4 236.2 L 784.0 239.7 L 781.6 243.2 L 779.2 246.7" class="steel"/>
+      <path d="M 817.6 219.3 L 815.8 222.8 L 814.0 226.3 L 812.2 229.8 L 810.4 233.3" class="steel"/>
+      <path d="M 846.4 209.7 L 845.2 213.2 L 844.0 216.7 L 842.8 220.2 L 841.6 223.7" class="steel"/>
+      <path d="M 875.2 203.9 L 874.6 207.4 L 874.0 210.9 L 873.4 214.4 L 872.8 217.9" class="steel"/>
+      <path d="M 904.0 202.0 L 904.0 205.5 L 904.0 209.0 L 904.0 212.5 L 904.0 216.0" class="steel"/>
+      <path d="M 932.8 203.9 L 933.4 207.4 L 934.0 210.9 L 934.6 214.4 L 935.2 217.9" class="steel"/>
+      <path d="M 961.6 209.7 L 962.8 213.2 L 964.0 216.7 L 965.2 220.2 L 966.4 223.7" class="steel"/>
+      <path d="M 990.4 219.3 L 992.2 222.8 L 994.0 226.3 L 995.8 229.8 L 997.6 233.3" class="steel"/>
+      <path d="M 1019.2 232.7 L 1021.6 236.2 L 1024.0 239.7 L 1026.4 243.2 L 1028.8 246.7" class="steel"/>
+      <path d="M 1048.0 250.0 L 1051.0 253.5 L 1054.0 257.0 L 1057.0 260.5 L 1060.0 264.0" class="steel"/>
+      <path d="M 748.0 264.0 L 779.2 246.7 L 810.4 233.3 L 841.6 223.7 L 872.8 217.9 L 904.0 216.0 L 935.2 217.9 L 966.4 223.7 L 997.6 233.3 L 1028.8 246.7 L 1060.0 264.0" class="ridge"/>
+      <path d="M 748.0 306.0 L 1060.0 386.0" class="steel"/>
+      <path d="M 748.0 386.0 L 1060.0 306.0" class="steel"/>
+      <path d="M 748.0 306.0 L 1060.0 386.0" class="glint"/>
+      <path d="M 748.0 386.0 L 1060.0 306.0" class="glint" style="animation-delay:-1.6s"/>
+      <path d="M 742 280 H 754 L 748 266 Z" class="pin"/><path d="M 1054 280 H 1066 L 1060 266 Z" class="pin"/>
+      <path id="route" d="M 748.0 264.0 L 779.2 246.7 L 810.4 233.3 L 841.6 223.7 L 872.8 217.9 L 904.0 216.0 L 935.2 217.9 L 966.4 223.7 L 997.6 233.3 L 1028.8 246.7 L 1060.0 264.0 L 1060.0 386.0" fill="none" stroke="none"/>
+      <circle class="halo mover" r="7">
+        <animateMotion dur="11s" repeatCount="indefinite">
+          <mpath href="#route" xlink:href="#route"/>
+        </animateMotion>
+      </circle>
+      <circle class="bead mover" r="3.1">
+        <animateMotion dur="11s" repeatCount="indefinite">
+          <mpath href="#route" xlink:href="#route"/>
+        </animateMotion>
+      </circle>
+      <path class="ridge mover" d="M 600 210 H 656">
+        <animate attributeName="d" dur="6s" repeatCount="indefinite"
+          values="M 600 180 H 656;M 600 300 H 656;M 600 180 H 656"/>
+      </path>
+      <text class="label" x="600.0" y="134.0">wall</text>
+      <text class="label" x="904.0" y="182.0" text-anchor="middle">S8R</text>
+      <text class="label" x="678.0" y="248.0">beam</text>
+      <text class="label" x="904.0" y="448.0" text-anchor="middle">X-strut</text>
+      <text class="label" x="1060.0" y="448.0" text-anchor="end">w-lock</text>
+    </g>
+  </g>
+  <rect x="548.5" y="24.5" width="619" height="451" rx="16" fill="none" stroke="#243246"/>
+  <rect x="0.5" y="0.5" width="1199" height="499" rx="22" fill="none" stroke="#243246"/>
+</svg>
